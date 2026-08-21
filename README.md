@@ -24,7 +24,16 @@ scripts, and no data leaves the visitor's device.
   properties so nothing needs mirrored overrides.
 - **Typography.** The IBM Plex superfamily — Plex Serif for Latin display, Plex
   Sans for body, Plex Mono for data, and Plex Sans Arabic covering both roles in
-  Arabic — so both scripts come from one coherent family.
+  Arabic — so both scripts come from one coherent family. Body text is set at
+  17px / 1.72 (1.95 in Arabic, which needs more leading for its ascenders and
+  diacritics), and measure is capped around 62 characters.
+- **Tuned for long sessions.** No surface is pure white and no text is pure
+  black; the neutrals carry a faint warm-green bias. Text/background pairs land
+  between 4.5:1 and 12.3:1 — comfortably above the accessibility floor but well
+  short of the ~21:1 of black-on-white, which is the usual source of screen
+  glare. Dark mode is a desaturated slate rather than near-black, with soft
+  off-white text, so the two themes feel like the same room at different times
+  of day. `docs/contrast` in the test suite asserts this band.
 - **Themes.** Light and dark are both designed, and the three viewer states are
   all handled: explicit `data-theme`, `prefers-color-scheme`, and the default
   unstamped document. Every colour is a token; none is defined only inside a
@@ -58,6 +67,7 @@ build.sh        wraps src/app.html in the <!doctype>/<head> shell
 index.html      generated; this is what gets deployed
 vercel.json     security headers for Vercel
 netlify.toml    security headers + build command for Netlify
+docs/           screenshots, and a PDF transcript of the build session
 ```
 
 ## Working on it
