@@ -160,6 +160,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 .iconbtn:hover{border-color:var(--brass);color:var(--text)}
 .iconbtn svg{width:17px;height:17px;flex:0 0 auto}
 .lang-btn{font-family:var(--font-sans);font-weight:600;letter-spacing:.02em}
+.lang-short{display:none}
 .menu-btn{display:none}
 @media (max-width:900px){
   .menu-btn{display:inline-flex}
@@ -177,12 +178,19 @@ ul,ol{margin:0;padding-inline-start:1.25em}
   .nav.is-open{transform:translateX(0);visibility:visible;transition:transform .22s ease,visibility 0s}
   .nav__link{padding:12px 14px;font-size:1rem}
 }
+/* Under ~345px the Arabic wordmark cannot fit beside the controls without
+   truncating, so drop it and let the compass mark carry the identity. */
+@media (max-width:345px){
+  .brand__name{display:none}
+}
 @media (max-width:430px){
   .topbar__inner{gap:8px}
   .brand{gap:7px}
-  .brand__name{font-size:.95rem}
+  .brand__name{font-size:.9rem}
   .iconbtn{padding:0 8px;min-height:36px}
-  .lang-btn{font-size:.8rem}
+  .lang-btn{font-size:.92rem;min-width:34px}
+  .lang-full{display:none}
+  .lang-short{display:inline}
   .wrap{padding-inline:16px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -487,7 +495,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
     </nav>
 
     <div class="tools">
-      <button class="iconbtn lang-btn" id="langBtn" type="button" data-t-aria="a11y.lang"><span id="langLabel">العربية</span></button>
+      <button class="iconbtn lang-btn" id="langBtn" type="button" data-t-aria="a11y.lang"><span class="lang-full" id="langLabel">العربية</span><span class="lang-short" id="langShort" aria-hidden="true">ع</span></button>
       <button class="iconbtn" id="themeBtn" type="button" data-t-aria="a11y.theme">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
       </button>
@@ -1400,6 +1408,7 @@ function applyLang(){
   $$("[data-t-ph]").forEach(function(n){ n.setAttribute("placeholder", t(n.getAttribute("data-t-ph"))); });
   $$("[data-t-aria]").forEach(function(n){ n.setAttribute("aria-label", t(n.getAttribute("data-t-aria"))); });
   $("#langLabel").textContent = LANG==="en" ? "العربية" : "English";
+  $("#langShort").textContent = LANG==="en" ? "ع" : "EN";
   $("#footCopy").textContent = (LANG==="ar" ? "© " + num(2026) + " " : "© 2026 ") + t("brand");
   $$("[data-count]").forEach(function(n){ n.textContent = num(n.getAttribute("data-count")); });
   store("lang", LANG);
