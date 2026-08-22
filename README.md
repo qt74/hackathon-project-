@@ -1,4 +1,4 @@
-# Career Compass — بوصلة المسار المهني
+# Matla — مَطْلَع
 
 A free, private, bilingual (Arabic / English) career-guidance web app. One
 self-contained HTML page: no backend, no build step required, no third-party
