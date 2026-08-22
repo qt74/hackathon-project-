@@ -28,18 +28,18 @@
   /* Eye-comfort palette: nothing is pure white or pure black. The neutrals
      carry a faint warm-green bias, and text sits near 12:1 rather than the
      21:1 of black-on-white, which reads as glare over long sessions. */
-  --ground:#EAEAE3;
-  --surface:#F5F4EE;
-  --surface-2:#E2E3DA;
-  --surface-3:#D7D9CF;
-  --line:#CACCC1;
-  --line-soft:#DEDFD5;
-  --text:#2B302C;
-  --text-2:#575E58;
-  --text-3:#5F655E;
-  --brass:#7E6224;
-  --brass-bright:#9C7C33;
-  --brass-wash:rgba(126,98,36,.10);
+  --ground:#EDEBE3;
+  --surface:#F8F7F1;
+  --surface-2:#E4E3D9;
+  --surface-3:#D9D8CD;
+  --line:#CBC9BD;
+  --line-soft:#E0DFD4;
+  --text:#292E2A;
+  --text-2:#555C55;
+  --text-3:#5D635C;
+  --brass:#79601F;
+  --brass-bright:#98792E;
+  --brass-wash:rgba(121,96,31,.09);
   --teal:#3B6154;
   --teal-wash:rgba(59,97,84,.10);
   --good:#3F6B4F;
@@ -134,7 +134,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 .wrap{width:100%;max-width:var(--maxw);margin-inline:auto;padding-inline:20px}
 .stack{display:flex;flex-direction:column}
 .eyebrow{
-  font-family:var(--font-mono);font-size:.72rem;letter-spacing:.14em;
+  font-family:var(--font-mono);font-size:.7rem;letter-spacing:.17em;
   text-transform:uppercase;color:var(--text-3);margin:0;
 }
 :root[lang="ar"] .eyebrow{font-family:var(--font-sans);letter-spacing:0;font-weight:600;font-size:.8rem}
@@ -164,7 +164,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
   white-space:nowrap;transition:background .16s ease,color .16s ease;
 }
 .nav__link:hover{background:var(--surface-2);color:var(--text)}
-.nav__link[aria-current="page"]{color:var(--text);background:var(--brass-wash);box-shadow:inset 0 -2px 0 var(--brass)}
+.nav__link[aria-current="page"]{color:var(--text);background:var(--brass-wash);box-shadow:inset 0 -1.5px 0 var(--brass)}
 .tools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .iconbtn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -217,7 +217,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 </style>
 <style>
 /* ---------- views / router ---------- */
-.view{display:none;padding-block:40px 72px}
+.view{display:none;padding-block:48px 84px}
 .view.is-active{display:block;animation:viewIn .3s ease both}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .section-head{display:flex;flex-direction:column;gap:10px;margin-block-end:32px;max-width:62ch}
@@ -258,7 +258,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 
 /* ---------- hero ---------- */
-.hero{position:relative;padding-block:clamp(44px,7vw,84px) clamp(36px,5vw,60px);overflow:hidden}
+.hero{position:relative;padding-block:clamp(52px,7.5vw,96px) clamp(40px,5.5vw,68px);overflow:hidden}
 .hero__grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(24px,4vw,56px);align-items:center}
 @media (max-width:860px){.hero__grid{grid-template-columns:1fr}}
 .hero h1{
@@ -547,7 +547,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
     </div>
   </div>
 
-  <div class="wrap stack" style="gap:56px">
+  <div class="wrap stack" style="gap:64px">
     <div>
       <div class="section-head">
         <p class="eyebrow" data-t="home.howEyebrow">How it works</p>
@@ -2021,7 +2021,9 @@ function init(){
   if(savedLang==="ar"||savedLang==="en") LANG=savedLang;
   else if((navigator.language||"").toLowerCase().indexOf("ar")===0) LANG="ar";
   var savedTheme=store("theme");
-  if(savedTheme==="dark"||savedTheme==="light") THEME=savedTheme;
+  /* Light is the chosen default for this app: it is read at length, and a
+     paper ground suits long-form reading. A visitor's own pick still wins. */
+  THEME = (savedTheme==="dark"||savedTheme==="light") ? savedTheme : "light";
 
   applyTheme();
   applyLang();
