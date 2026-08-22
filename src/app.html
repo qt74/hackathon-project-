@@ -487,6 +487,22 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 .acc__body{padding-block-end:18px;color:var(--text-2);max-width:70ch;display:none}
 .acc__body.is-open{display:block}
 
+/* ---------- story ---------- */
+.story{display:flex;flex-direction:column;gap:20px;font-size:1.03rem;line-height:1.78;max-width:66ch}
+.story p{color:var(--text-2)}
+.story p.lead{color:var(--text);font-size:1.14rem;line-height:1.65}
+.story h3{font-family:var(--font-display);font-size:1.18rem;font-weight:700;letter-spacing:-.02em;margin-block-start:14px;color:var(--text)}
+:root[lang="ar"] .story h3{letter-spacing:0}
+.story blockquote{
+  margin:8px 0;padding:16px 20px;border-inline-start:3px solid var(--accent);
+  background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;color:var(--text);font-size:1.05rem;
+}
+:root[dir="rtl"] .story blockquote{border-radius:var(--radius) 0 0 var(--radius)}
+.values{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-block-start:6px}
+.value{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px}
+.value h4{font-size:.98rem;font-weight:700;margin-block-end:6px}
+.value p{color:var(--text-2);font-size:.9rem;line-height:1.6}
+
 /* ---------- footer ---------- */
 .footer{border-block-start:1px solid var(--line-soft);background:var(--surface);padding-block:38px;margin-block-start:20px}
 .footer__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:26px}
@@ -496,6 +512,77 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 .footer a{color:var(--text-2);text-decoration:none;font-size:.91rem}
 .footer a:hover{color:var(--accent)}
 .footer__base{margin-block-start:28px;padding-block-start:18px;border-block-start:1px solid var(--line-soft);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;color:var(--text-3);font-size:.84rem}
+
+/* ---------- assistant ---------- */
+.chat-fab{
+  position:fixed;inset-block-end:22px;inset-inline-end:22px;z-index:130;
+  display:inline-flex;align-items:center;gap:9px;height:52px;padding:0 20px;
+  border:0;border-radius:100px;cursor:pointer;
+  background:var(--accent);color:var(--ground);font-weight:600;font-size:.95rem;
+  box-shadow:var(--shadow-2);transition:transform .16s ease,background .16s ease;
+}
+.chat-fab:hover{background:var(--accent-bright);transform:translateY(-2px)}
+.chat-fab svg{width:20px;height:20px}
+.chat-fab[hidden]{display:none}
+@media (max-width:520px){.chat-fab{inset-block-end:16px;inset-inline-end:16px;height:48px;padding:0 16px}}
+
+.chat-panel{
+  position:fixed;inset-block-end:22px;inset-inline-end:22px;z-index:131;
+  width:min(400px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 44px));
+  display:none;flex-direction:column;overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-2);
+}
+.chat-panel.is-open{display:flex;animation:panelIn .2s ease both}
+@media (max-width:520px){
+  .chat-panel{inset:8px;width:auto;max-height:none;border-radius:14px}
+}
+.chat-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-block-end:1px solid var(--line-soft);background:var(--surface-2)}
+.chat-head__title{font-weight:700;font-size:.98rem;font-family:var(--font-display);letter-spacing:-.01em}
+:root[lang="ar"] .chat-head__title{letter-spacing:0}
+.chat-head__sub{font-size:.76rem;color:var(--text-3)}
+.chat-close{margin-inline-start:auto;background:none;border:0;cursor:pointer;color:var(--text-2);padding:6px;border-radius:6px;line-height:0}
+.chat-close:hover{color:var(--text);background:var(--surface-3)}
+.chat-close svg{width:18px;height:18px}
+.chat-country{display:flex;align-items:center;gap:8px;padding:10px 16px;border-block-end:1px solid var(--line-soft);font-size:.82rem;color:var(--text-2)}
+.chat-country select{
+  flex:1;min-width:0;padding:6px 9px;font-size:.84rem;background:var(--surface);color:var(--text);
+  border:1px solid var(--line);border-radius:6px;
+}
+.chat-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:180px}
+.msg{max-width:88%;padding:11px 14px;border-radius:14px;font-size:.92rem;line-height:1.6}
+.msg--bot{background:var(--surface-2);color:var(--text);align-self:flex-start;border-start-start-radius:5px}
+.msg--me{background:var(--accent);color:var(--ground);align-self:flex-end;border-end-end-radius:5px}
+.msg p+p{margin-block-start:8px}
+.msg ul{margin:8px 0 0;padding-inline-start:1.1em}
+.msg li{margin-block-end:3px}
+.msg a{color:inherit;font-weight:600;text-decoration:underline}
+.msg--bot a{color:var(--accent)}
+.msg__act{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:10px}
+.msg__act button{
+  background:var(--surface);border:1px solid var(--line);border-radius:100px;
+  padding:5px 12px;font-size:.8rem;cursor:pointer;color:var(--text-2);
+}
+.msg__act button:hover{border-color:var(--accent);color:var(--accent)}
+.chat-sugg{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
+.chat-sugg button{
+  background:var(--accent-wash);border:1px solid transparent;border-radius:100px;
+  padding:6px 12px;font-size:.81rem;cursor:pointer;color:var(--accent);font-weight:500;
+}
+.chat-sugg button:hover{border-color:var(--accent)}
+.chat-form{display:flex;gap:8px;padding:12px 16px;border-block-start:1px solid var(--line-soft);background:var(--surface-2)}
+.chat-form input{
+  flex:1;min-width:0;padding:10px 13px;background:var(--surface);color:var(--text);
+  border:1px solid var(--line);border-radius:100px;font-size:.9rem;
+}
+.chat-form input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-wash)}
+.chat-send{
+  flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;cursor:pointer;
+  background:var(--accent);color:var(--ground);display:grid;place-items:center;
+}
+.chat-send:hover{background:var(--accent-bright)}
+.chat-send svg{width:17px;height:17px}
+.chat-note{padding:0 16px 12px;font-size:.74rem;color:var(--text-3);text-align:center}
+@media print{.chat-fab,.chat-panel{display:none !important}}
 
 /* ---------- toast ---------- */
 .toast{
@@ -825,6 +912,23 @@ ul,ol{margin:0;padding-inline-start:1.25em}
   </div>
 </section>
 
+<!-- ===================== ABOUT ===================== -->
+<section class="view" id="view-about" aria-labelledby="abTitle">
+  <div class="wrap" style="max-width:760px">
+    <div class="section-head">
+      <p class="eyebrow" data-t="ab.eyebrow">Our story</p>
+      <h2 id="abTitle" data-t="ab.title">Why Career Compass exists</h2>
+    </div>
+    <div class="story" id="abBody"></div>
+    <div class="closer" style="margin-block-start:44px">
+      <h2 data-t="ab.ctaTitle">Your bearing is twenty minutes away.</h2>
+      <div class="btn-row" style="justify-content:center;margin-block-start:22px">
+        <a class="btn btn--primary" href="#/assessment" data-t="home.cta1">Start the assessment</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ===================== FAQ ===================== -->
 <section class="view" id="view-faq" aria-labelledby="faqTitle">
   <div class="wrap" style="max-width:820px">
@@ -895,6 +999,7 @@ ul,ol{margin:0;padding-inline-start:1.25em}
         <li><a href="#/cv" data-t="nav.cv">CV builder</a></li>
       </ul></div>
       <div><h4 data-t="foot.learn">Learn</h4><ul>
+        <li><a href="#/about" data-t="nav.about">Our story</a></li>
         <li><a href="#/resources" data-t="nav.resources">Resources</a></li>
         <li><a href="#/faq" data-t="nav.faq">FAQ</a></li>
         <li><a href="#/privacy" data-t="nav.privacy">Privacy</a></li>
@@ -924,6 +1029,38 @@ ul,ol{margin:0;padding-inline-start:1.25em}
   </div>
 </div>
 
+<button class="chat-fab" id="chatFab" type="button" aria-haspopup="dialog" aria-controls="chatPanel">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-2.6-.4L3 21l1.6-4.6A8.2 8.2 0 0 1 3.6 11.5 8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/>
+  </svg>
+  <span data-t="chat.fab">Ask</span>
+</button>
+
+<div class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle">
+  <div class="chat-head">
+    <div>
+      <div class="chat-head__title" id="chatTitle" data-t="chat.title">Career assistant</div>
+      <div class="chat-head__sub" data-t="chat.sub">Answers from this site's own library</div>
+    </div>
+    <button class="chat-close" id="chatClose" type="button" data-t-aria="a11y.close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="chat-country">
+    <label for="chatCountry" data-t="chat.country">Country</label>
+    <select id="chatCountry"></select>
+  </div>
+  <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+  <div class="chat-sugg" id="chatSugg"></div>
+  <form class="chat-form" id="chatForm">
+    <input id="chatInput" type="text" autocomplete="off" data-t-ph="chat.ph" aria-label="Message">
+    <button class="chat-send" type="submit" data-t-aria="chat.send">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+    </button>
+  </form>
+  <p class="chat-note" data-t="chat.note">Runs offline in your browser. It knows this site, not the whole web.</p>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 /* =========================================================================
@@ -941,8 +1078,34 @@ var T = {
     "brand":"Career Compass",
     "nav.home":"Home","nav.assessment":"Assessment","nav.results":"My results",
     "nav.careers":"Careers","nav.roadmap":"Learning plan","nav.cv":"CV builder",
-    "nav.resources":"Resources","nav.faq":"FAQ","nav.privacy":"Privacy","nav.contact":"Contact",
+    "nav.about":"Our story","nav.resources":"Resources","nav.faq":"FAQ","nav.privacy":"Privacy","nav.contact":"Contact",
     "a11y.lang":"Switch language to Arabic","a11y.theme":"Switch between light and dark","a11y.menu":"Open menu","a11y.close":"Close",
+    "ab.eyebrow":"Our story","ab.title":"Why Career Compass exists",
+    "ab.ctaTitle":"Your bearing is twenty minutes away.",
+    "ab.valuesTitle":"What we hold to",
+    "chat.fab":"Ask","chat.title":"Career assistant","chat.sub":"Answers from this site's own library",
+    "chat.country":"Country","chat.ph":"Ask about a career, a field, or this site…","chat.send":"Send",
+    "chat.note":"Runs offline in your browser. It knows this site, not the whole web.",
+    "chat.hello":"Hello. I can explain any of the twenty careers here, tell you what a field of study leads to, show where to apply in your country, or walk you through how this site works. What would you like to know?",
+    "chat.s1":"What career suits me?","chat.s2":"Tell me about software engineering","chat.s3":"Where do I apply for jobs?","chat.s4":"Is my data private?","chat.s5":"What can I study in health?",
+    "chat.open":"Open this career","chat.goAssess":"Start the assessment","chat.goCareers":"Browse careers","chat.goCv":"Open the CV builder","chat.goPlan":"Open the learning plan",
+    "chat.noIdea":"I could not match that to anything in the library. I can help with these:",
+    "chat.noIdeaList":"a specific career (try “nurse” or “data analyst”), a field (technology, health, business, creative, engineering, education), applying for jobs in your country, or how the assessment, learning plan, CV builder and privacy work.",
+    "chat.aCareerLead":"{t} — {s}",
+    "chat.aCareerSkills":"Skills that matter most:",
+    "chat.aField":"In {f} this library covers {n} paths:",
+    "chat.aAssess":"The assessment is 30 questions about what you enjoy doing, not what you are good at. It takes 6–8 minutes, saves as you go, and scores you on six interest dimensions. The three strongest form your code, and every career is ranked against it.",
+    "chat.aResults":"Your results page draws your six interest scores as a compass and ranks all twenty careers by how closely each one matches your profile. Finish the assessment first and it fills in automatically.",
+    "chat.aPlan":"A learning plan has four ordered phases — foundations, core skills, practice and proof, then job readiness — with sixteen tasks built from the skills of the career you pick. Ticking items off is remembered on this device.",
+    "chat.aCv":"The CV builder gives you a one-page CV that updates as you type, in Arabic or English. When it looks right, print it and choose “Save as PDF”. Nothing is uploaded.",
+    "chat.aPrivacy":"Nothing you enter leaves your device. There is no account, no analytics and no third-party scripts. Your answers, plan progress and CV are stored in your browser only, and the privacy page has a button that erases all of it.",
+    "chat.aJobs":"For {c}, these are the boards worth your time:",
+    "chat.aLearn":"These are the places to learn, all free to browse:",
+    "chat.aCost":"Everything here is free. No account, no paid tier, nothing locked.",
+    "chat.aLang":"The whole site works in Arabic and English, including every career profile. Use the language button at the top; your answers and CV carry over and the layout flips to right-to-left for Arabic.",
+    "chat.aCompare":"Here is how those compare:",
+    "chat.aMatch":"Finish the 30-question assessment and I can rank all twenty careers against your own interest profile.",
+    "chat.aMatchDone":"Based on your assessment, your strongest matches are:",
     "home.countryLabel":"Where are you job hunting?",
     "home.doEyebrow":"Start anywhere","home.doTitle":"Four ways in",
     "home.t1t":"Take the assessment","home.t1b":"Thirty questions on what you enjoy. Six minutes, and you can stop and come back.","home.t1g":"Begin →",
@@ -1039,8 +1202,34 @@ T.ar = {
   "brand":"بوصلة المسار المهني",
   "nav.home":"الرئيسية","nav.assessment":"الاختبار","nav.results":"نتائجي",
   "nav.careers":"المهن","nav.roadmap":"خطة التعلّم","nav.cv":"السيرة الذاتية",
-  "nav.resources":"المصادر","nav.faq":"الأسئلة الشائعة","nav.privacy":"الخصوصية","nav.contact":"تواصل معنا",
+  "nav.about":"قصتنا","nav.resources":"المصادر","nav.faq":"الأسئلة الشائعة","nav.privacy":"الخصوصية","nav.contact":"تواصل معنا",
   "a11y.lang":"التبديل إلى اللغة الإنجليزية","a11y.theme":"التبديل بين الوضع الفاتح والداكن","a11y.menu":"فتح القائمة","a11y.close":"إغلاق",
+  "ab.eyebrow":"قصتنا","ab.title":"لماذا وُجدت بوصلة المسار المهني",
+  "ab.ctaTitle":"اتجاهك يبعد عنك عشرين دقيقة.",
+  "ab.valuesTitle":"ما نلتزم به",
+  "chat.fab":"اسأل","chat.title":"المساعد المهني","chat.sub":"يجيب من مكتبة هذا الموقع",
+  "chat.country":"الدولة","chat.ph":"اسأل عن مهنة أو مجال أو عن الموقع…","chat.send":"إرسال",
+  "chat.note":"يعمل دون إنترنت داخل متصفحك. يعرف هذا الموقع، لا الويب كله.",
+  "chat.hello":"أهلًا. أستطيع شرح أي من المهن العشرين هنا، وأخبرك إلى أين يقود أي مجال دراسي، وأدلّك على مواقع التوظيف في دولتك، وأشرح لك كيف يعمل الموقع. عمّ تحب أن تسأل؟",
+  "chat.s1":"ما المهنة التي تناسبني؟","chat.s2":"حدثني عن هندسة البرمجيات","chat.s3":"أين أقدّم على الوظائف؟","chat.s4":"هل بياناتي محفوظة؟","chat.s5":"ماذا أدرس في المجال الصحي؟",
+  "chat.open":"افتح هذه المهنة","chat.goAssess":"ابدأ الاختبار","chat.goCareers":"تصفّح المهن","chat.goCv":"افتح منشئ السيرة","chat.goPlan":"افتح خطة التعلّم",
+  "chat.noIdea":"لم أجد ما يطابق ذلك في المكتبة. أستطيع مساعدتك في:",
+  "chat.noIdeaList":"مهنة محددة (جرّب «تمريض» أو «محلل بيانات»)، أو مجال (التقنية، الصحة، الأعمال، الإبداع، الهندسة، التعليم)، أو التقديم على وظائف في دولتك، أو كيف يعمل الاختبار وخطة التعلّم ومنشئ السيرة والخصوصية.",
+  "chat.aCareerLead":"{t} — {s}",
+  "chat.aCareerSkills":"أهم المهارات:",
+  "chat.aField":"في مجال {f} تغطي المكتبة {n} مسارات:",
+  "chat.aAssess":"الاختبار ثلاثون سؤالًا عمّا تستمتع بفعله لا عمّا تُجيده. يستغرق ٦ إلى ٨ دقائق، ويُحفظ أولًا بأول، ويقيس ستة أبعاد للميول. الأقوى ثلاثة منها تكوّن رمزك، وتُرتَّب كل المهن بناءً عليه.",
+  "chat.aResults":"صفحة النتائج ترسم درجاتك الستة على شكل بوصلة، وترتّب المهن العشرين حسب قربها من ملفك. أكمل الاختبار أولًا وستمتلئ تلقائيًا.",
+  "chat.aPlan":"خطة التعلّم أربع مراحل مرتّبة — الأساسيات، فالمهارات الأساسية، فالتطبيق وإثبات القدرة، فالجاهزية للتوظيف — بستة عشر مهمة مبنية على مهارات المهنة التي تختارها، ويُحفظ تقدمك على هذا الجهاز.",
+  "chat.aCv":"منشئ السيرة يعطيك سيرة من صفحة واحدة تتحدث أثناء الكتابة، بالعربية أو الإنجليزية. وعندما تعجبك اطبعها واختر «حفظ بصيغة PDF». لا يُرفع أي شيء.",
+  "chat.aPrivacy":"لا شيء مما تكتبه يغادر جهازك. لا حساب ولا تحليلات ولا برامج خارجية. إجاباتك وتقدّمك وسيرتك تُحفظ في متصفحك فقط، وفي صفحة الخصوصية زر يمحوها كلها.",
+  "chat.aJobs":"في {c}، هذه المواقع تستحق وقتك:",
+  "chat.aLearn":"هذه أماكن التعلّم، وتصفّحها كله مجاني:",
+  "chat.aCost":"كل شيء هنا مجاني. بلا حساب ولا اشتراك ولا محتوى مقفل.",
+  "chat.aLang":"الموقع كله يعمل بالعربية والإنجليزية، بما في ذلك كل ملفات المهن. استخدم زر اللغة في الأعلى؛ وتنتقل معك إجاباتك وسيرتك، وينقلب التصميم إلى اليمين مع العربية.",
+  "chat.aCompare":"إليك المقارنة:",
+  "chat.aMatch":"أكمل اختبار الثلاثين سؤالًا وسأرتّب لك المهن العشرين حسب ملف ميولك.",
+  "chat.aMatchDone":"بناءً على اختبارك، أقوى المهن توافقًا معك:",
   "home.countryLabel":"أين تبحث عن عمل؟",
   "home.doEyebrow":"ابدأ من حيث شئت","home.doTitle":"أربعة مداخل",
   "home.t1t":"ابدأ الاختبار","home.t1b":"ثلاثون سؤالًا عمّا تستمتع به. ست دقائق، ويمكنك التوقف والعودة.","home.t1g":"ابدأ ←",
@@ -1436,6 +1625,43 @@ var COUNTRIES = [
  {c:"other", en:"Somewhere else", ar:"دولة أخرى", boards:[["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"],["Indeed","إنديد","https://www.indeed.com"]]}
 ];
 
+var STORY = {
+ en:{
+  lead:"Most people do not choose a career. They fall into one — through a subject someone picked for them at sixteen, a course that had places left, or the first offer that arrived.",
+  paras:[
+   "Career Compass began with a simple observation: the guidance that helps most is rarely the guidance most people can reach. A good careers adviser asks what you enjoy, shows you work you did not know existed, and turns a vague ambition into a plan for next Tuesday. That conversation changes lives. It is also expensive, in short supply, and almost never available in Arabic.",
+   "So we built the conversation into a website, and gave it away.",
+   "The method is not invented. The assessment uses the six-type interest model that career counsellors have relied on for decades — it measures what you enjoy, not what you are good at, because interest is what sustains a career long after the novelty has gone. The twenty paths in the library are described the way a person who does the job would describe them: the real day-to-day, the skills that actually matter, and how people got in.",
+   "We are equally clear about what this is not. It is not a test that tells you who you are, and it will not hand you a job. It is a compass. It gives you a bearing and the first four phases of the walk; the walking is yours."
+  ],
+  quote:"A compass does not carry you anywhere. It just makes sure the effort you spend is pointed the right way.",
+  valuesTitle:"What we hold to",
+  values:[
+   ["Arabic first, not Arabic later","Every question, every career profile, every learning task exists in both languages, written — not machine-translated — and laid out properly right-to-left."],
+   ["Free, with nothing behind a wall","No account, no tier, no trial. Career guidance should not depend on who can pay for it."],
+   ["Your data stays yours","Nothing you type leaves your device. There is no server holding your answers, because there is no server at all."],
+   ["Honest about limits","We show market demand rather than invented salary figures, and we say plainly when something is guidance rather than fact."]
+  ]
+ },
+ ar:{
+  lead:"معظم الناس لا يختارون مهنهم، بل يقعون فيها — عبر تخصص اختاره لهم أحد وهم في السادسة عشرة، أو قسم بقيت فيه مقاعد، أو أول عرض عمل وصلهم.",
+  paras:[
+   "بدأت «بوصلة المسار المهني» من ملاحظة بسيطة: الإرشاد الأنفع هو غالبًا الإرشاد الأصعب وصولًا. فالمرشد المهني الجيد يسألك عمّا تستمتع به، ويعرّفك على أعمال لم تكن تعلم بوجودها، ويحوّل طموحًا غامضًا إلى خطة تبدأ الثلاثاء القادم. هذه المحادثة تغيّر مسار حياة، لكنها مكلفة، ونادرة، وقلّما تتوفر بالعربية.",
+   "فبنينا هذه المحادثة داخل موقع، وأتحناها للجميع.",
+   "والمنهج ليس من ابتكارنا. يعتمد الاختبار نموذج الميول ذا الأنماط الستة الذي يستخدمه المرشدون المهنيون منذ عقود، وهو يقيس ما تستمتع به لا ما تُجيده — لأن الميل هو ما يُبقيك في المهنة بعد أن تزول جِدّتها. أما المسارات العشرون فمكتوبة كما يصفها من يعمل فيها فعلًا: طبيعة اليوم، والمهارات التي تهمّ حقًا، وكيف دخل الناس إليها.",
+   "ونحن صريحون بالقدر نفسه فيما ليس هذا الموقع. إنه ليس اختبارًا يخبرك من أنت، ولن يمنحك وظيفة. إنه بوصلة: تعطيك الاتجاه وأول أربع مراحل من الطريق، أما السير فمسؤوليتك أنت."
+  ],
+  quote:"البوصلة لا تحملك إلى أي مكان، لكنها تضمن أن يكون جهدك متجهًا إلى الوجهة الصحيحة.",
+  valuesTitle:"ما نلتزم به",
+  values:[
+   ["العربية أولًا، لا لاحقًا","كل سؤال، وكل ملف مهنة، وكل مهمة تعلّم موجودة باللغتين، مكتوبة لا مترجمة آليًا، ومنسّقة من اليمين لليسار كما ينبغي."],
+   ["مجاني بلا أبواب مغلقة","بلا حساب ولا اشتراك ولا نسخة تجريبية. الإرشاد المهني لا ينبغي أن يتوقف على من يقدر على الدفع."],
+   ["بياناتك تبقى لك","لا شيء مما تكتبه يغادر جهازك. لا يوجد خادم يحتفظ بإجاباتك، لأنه لا يوجد خادم أصلًا."],
+   ["صراحة في حدودنا","نعرض مستوى الطلب بدل أرقام رواتب مُختلَقة، ونقول بوضوح متى يكون الأمر إرشادًا لا حقيقة مؤكدة."]
+  ]
+ }
+};
+
 var FAQ = [
  {en:{q:"Is this really free?",a:"Yes, completely. There is no account, no paid tier and nothing to unlock. The site is a single page of code that runs on your device."},
   ar:{q:"هل الموقع مجاني فعلًا؟",a:"نعم، مجاني بالكامل. لا يوجد حساب ولا اشتراك مدفوع ولا محتوى مقفل. الموقع صفحة واحدة من الشيفرة تعمل على جهازك."}},
@@ -1556,7 +1782,7 @@ function applyTheme(){
 }
 
 /* ---------------------------------------------------------------- routing */
-var ROUTES = ["home","assessment","results","careers","roadmap","cv","resources","faq","privacy","contact"];
+var ROUTES = ["home","assessment","results","careers","roadmap","cv","resources","about","faq","privacy","contact"];
 function currentRoute(){
   var h=(location.hash||"").replace(/^#\/?/,"").split("?")[0];
   return ROUTES.indexOf(h)>-1 ? h : "home";
@@ -2064,6 +2290,231 @@ function renderHome(){
   }
 }
 
+/* ---------------------------------------------------------------- assistant
+   A retrieval assistant over this app's own library: no network, no model.
+   It scores the question against career records, field names, country data
+   and a small set of site intents, then answers from whichever wins.
+   ------------------------------------------------------------------------ */
+var ALIASES = {
+ "software-engineer":["برمجه","برمجيات","مبرمج","مطور","تطوير","كود","software","developer","programming","coding"],
+ "data-analyst":["تحليل","احصاء","اكسل","داتا","analytics","statistics","excel","dashboard"],
+ "cybersecurity-analyst":["امن","سيبراني","اختراق","حمايه","security","hacking","infosec"],
+ "ai-engineer":["ذكاء","اصطناعي","تعلم اله","نماذج","ai","machine learning","ml","deep learning"],
+ "ux-designer":["تجربه","واجهات","تصميم منتج","ux","ui","product design","figma"],
+ "graphic-designer":["جرافيك","هويه","طباعه","graphic","branding","illustrator","photoshop"],
+ "content-creator":["محتوى","تحرير","كتابه","فيديو","مونتاج","content","editing","copywriting"],
+ "marketing-specialist":["تسويق","اعلان","حملات","سيو","marketing","ads","seo","campaign"],
+ "product-manager":["منتج","اداره منتج","product","roadmap","backlog"],
+ "accountant":["محاسبه","ماليه","مراجعه","ضرائب","accounting","finance","audit","tax"],
+ "hr-specialist":["موارد بشريه","توظيف","تدريب موظفين","hr","recruitment","people"],
+ "logistics-coordinator":["لوجستيات","شحن","امداد","مستودع","logistics","supply chain","shipping"],
+ "nurse":["تمريض","ممرضه","رعايه","مستشفى","صحه","nursing","clinical","patient care"],
+ "physiotherapist":["علاج طبيعي","تاهيل","اصابات","physio","rehabilitation","therapy"],
+ "pharmacist":["صيدله","ادويه","دواء","وصفات","pharmacy","medicine","drugs"],
+ "network-engineer":["شبكات","راوتر","سيسكو","اتصالات","networking","cisco","router"],
+ "civil-engineer":["مدنيه","انشاءات","مباني","خرسانه","طرق","civil","construction","structural"],
+ "mechanical-engineer":["ميكانيكا","الات","تكييف","صيانه","mechanical","hvac","machines"],
+ "renewable-technician":["طاقه","شمسيه","رياح","متجدده","solar","renewable","wind","energy"],
+ "teacher":["تدريس","تعليم","معلمه","مدرسه","طلاب","teaching","education","classroom"]
+};
+
+var INTENTS = [
+  {k:"assess",  w:["assessment","test","quiz","question","riasec","اختبار","الاختبار","اسئلة","أسئلة","ميول"]},
+  {k:"results", w:["result","score","compass","code","match","نتيجة","نتائج","بوصلة","رمز","توافق"]},
+  {k:"plan",    w:["plan","roadmap","learn path","learning","خطة","خطه","مسار التعلم","تعلم","اتعلم"]},
+  {k:"cv",      w:["cv","resume","curriculum","سيرة","سيره","السيرة","الذاتية","ريزومي"]},
+  {k:"privacy", w:["privacy","private","secure","security","tracking","confidential","خصوصية","خصوصيه","محفوظة","محفوظه","امان","أمان","تتبع","سرية","سريه","تحتفظون","بياناتي"]},
+  {k:"jobs",    w:["job","apply","vacancy","hiring","board","work","وظيفة","وظائف","توظيف","تقديم","اقدم","أقدّم","شغل","عمل"]},
+  {k:"learn",   w:["course","courses","certificate","certification","study","training","دورة","دورات","شهادة","شهادات","تدريب","ادرس","أدرس","تعلم"]},
+  {k:"cost",    w:["price","cost","free","pay","subscription","سعر","تكلفة","مجاني","مجانا","اشتراك","فلوس"]},
+  {k:"lang",    w:["language","arabic","english","translate","لغة","لغه","عربي","انجليزي","إنجليزي","ترجمة"]},
+  {k:"match",   w:["suit","suits","best for me","recommend","which career","fit me","تناسبني","يناسبني","أنسب","انسب","ايش افضل","توصي","اختار"]}
+];
+
+function norm(x){
+  return String(x||"").toLowerCase()
+    .replace(/[ً-ْـ]/g,"")     /* strip Arabic diacritics + tatweel */
+    .replace(/[أإآ]/g,"ا").replace(/[ىي]/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+    .replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
+}
+/* Arabic attaches the article to the noun and both languages inflect, so a
+   plain substring test misses "التمريض" against "ممرض" and "nursing" against
+   "nurse". Compare stems instead: strip the article, then let either token
+   be a prefix of the other once four characters agree. */
+function stem(w){
+  w = w.replace(/^(ال|بال|كال|فال|وال|لل)/,"");
+  return w.replace(/(ات|ون|ين|ية|يه|ها|هم)$/,"").replace(/(ing|ers|er|es|s)$/,"");
+}
+function tokens(x){
+  return norm(x).split(" ").map(stem).filter(function(w){ return w.length>2; });
+}
+function tokenHit(a,b){
+  if(a===b) return true;
+  var n=Math.min(a.length,b.length);
+  return n>=4 && (a.indexOf(b)===0 || b.indexOf(a)===0);
+}
+function scoreCareer(c,q){
+  var titleT=tokens(L(c).t).concat(tokens(c.en.t)).concat(tokens((ALIASES[c.id]||[]).join(" ")));
+  var bodyT=tokens([L(c).s,c.en.s].concat(L(c).sk).concat(c.en.sk).join(" "));
+  var qT=tokens(q), sc=0;
+  qT.forEach(function(w){
+    if(titleT.some(function(x){return tokenHit(x,w);})) sc+=6;
+    else if(bodyT.some(function(x){return tokenHit(x,w);})) sc+=2;
+  });
+  return sc;
+}
+function chatPush(role, nodes){
+  var log=$("#chatLog");
+  var m=el("div","msg msg--"+(role==="me"?"me":"bot"));
+  (Array.isArray(nodes)?nodes:[nodes]).forEach(function(n){
+    m.appendChild(typeof n==="string" ? el("p",null,n) : n);
+  });
+  log.appendChild(m);
+  log.scrollTop=log.scrollHeight;
+  return m;
+}
+function actions(list){
+  var box=el("div","msg__act");
+  list.forEach(function(a){
+    var b=document.createElement("button"); b.type="button"; b.textContent=a[0];
+    b.addEventListener("click", a[1]);
+    box.appendChild(b);
+  });
+  return box;
+}
+function listOf(items){
+  var ul=document.createElement("ul");
+  items.forEach(function(x){ ul.appendChild(el("li",null,x)); });
+  return ul;
+}
+function linkList(items){
+  var ul=document.createElement("ul");
+  items.forEach(function(x){
+    var li=document.createElement("li");
+    var a=document.createElement("a");
+    a.href=x[1]; a.target="_blank"; a.rel="noopener noreferrer"; a.textContent=x[0];
+    li.appendChild(a); ul.appendChild(li);
+  });
+  return ul;
+}
+function answerCareer(c){
+  var d=L(c);
+  chatPush("bot",[
+    t("chat.aCareerLead",{t:d.t,s:d.s}),
+    d.d,
+    el("p",null,t("chat.aCareerSkills")),
+    listOf(d.sk.slice(0,4)),
+    actions([[t("chat.open"),function(){ closeChat(); openCareer(c.id); }],
+             [t("chat.goPlan"),function(){ store("career",c.id); closeChat(); go("roadmap"); }]])
+  ]);
+}
+function answerField(f){
+  var list=CAREERS.filter(function(c){return c.f===f.k;});
+  chatPush("bot",[
+    t("chat.aField",{f:(f[LANG]||f.en), n:num(list.length)}),
+    listOf(list.map(function(c){ return L(c).t+" — "+L(c).s; })),
+    actions([[t("chat.goCareers"),function(){ closeChat(); go("careers"); }]])
+  ]);
+}
+function chatAnswer(raw){
+  var q=norm(raw);
+  if(!q) return;
+
+  /* strongest career match wins when the question names one */
+  var best=null, bestScore=0;
+  CAREERS.forEach(function(c){ var sc=scoreCareer(c,q); if(sc>bestScore){bestScore=sc;best=c;} });
+
+  /* field of study */
+  var field=null;
+  FIELDS.forEach(function(f){
+    if(norm(f[LANG]||f.en).length>2 && q.indexOf(norm(f[LANG]||f.en))>-1) field=f;
+    if(q.indexOf(norm(f.en))>-1) field=f;
+  });
+
+  /* site intents */
+  var intent=null, intentScore=0;
+  INTENTS.forEach(function(it){
+    var sc=0;
+    it.w.forEach(function(w){ var nw=norm(w); if(nw && q.indexOf(nw)>-1) sc+=nw.length>=5?5:3; });
+    if(sc>intentScore){ intentScore=sc; intent=it.k; }
+  });
+
+  if(intent==="match"){
+    var sc2=scores();
+    if(!sc2){
+      chatPush("bot",[t("chat.aMatch"), actions([[t("chat.goAssess"),function(){ closeChat(); go("assessment"); }]])]);
+    } else {
+      var top=CAREERS.map(function(c){return {c:c,m:matchPct(sc2,c.code)};}).sort(function(a,b){return b.m-a.m;}).slice(0,4);
+      chatPush("bot",[t("chat.aMatchDone"),
+        listOf(top.map(function(x){ return L(x.c).t+" — "+t("d.match",{n:num(x.m)}); })),
+        actions([[t("chat.goCareers"),function(){ closeChat(); go("results"); }]])]);
+    }
+    return;
+  }
+  if(bestScore>=6 && bestScore>=intentScore+4){ answerCareer(best); return; }
+  if(field && intentScore<8){ answerField(field); return; }
+
+  switch(intent){
+    case "assess":  chatPush("bot",[t("chat.aAssess"), actions([[t("chat.goAssess"),function(){ closeChat(); go("assessment"); }]])]); return;
+    case "results": chatPush("bot",[t("chat.aResults"), actions([[t("chat.goAssess"),function(){ closeChat(); go("assessment"); }]])]); return;
+    case "plan":    chatPush("bot",[t("chat.aPlan"), actions([[t("chat.goPlan"),function(){ closeChat(); go("roadmap"); }]])]); return;
+    case "cv":      chatPush("bot",[t("chat.aCv"), actions([[t("chat.goCv"),function(){ closeChat(); go("cv"); }]])]); return;
+    case "privacy": chatPush("bot",[t("chat.aPrivacy"), actions([[t("nav.privacy"),function(){ closeChat(); go("privacy"); }]])]); return;
+    case "cost":    chatPush("bot",[t("chat.aCost")]); return;
+    case "lang":    chatPush("bot",[t("chat.aLang")]); return;
+    case "jobs": {
+      var co=countryObj();
+      chatPush("bot",[t("chat.aJobs",{c:(co[LANG]||co.en)}),
+        linkList(co.boards.map(function(b){ return [LANG==="ar"?b[1]:b[0], b[2]]; }))]);
+      return;
+    }
+    case "learn":
+      chatPush("bot",[t("chat.aLearn"),
+        linkList(RESOURCES.learn.map(function(r){ return [L(r).t, r.u]; })),
+        actions([[t("nav.resources"),function(){ closeChat(); go("resources"); }]])]);
+      return;
+  }
+  if(best && bestScore>0){ answerCareer(best); return; }
+  chatPush("bot",[t("chat.noIdea"), t("chat.noIdeaList"),
+    actions([[t("chat.goAssess"),function(){ closeChat(); go("assessment"); }],
+             [t("chat.goCareers"),function(){ closeChat(); go("careers"); }]])]);
+}
+function renderChatSugg(){
+  var box=$("#chatSugg"); if(!box) return; box.innerHTML="";
+  ["chat.s1","chat.s2","chat.s3","chat.s4","chat.s5"].forEach(function(k){
+    var b=document.createElement("button"); b.type="button"; b.textContent=t(k);
+    b.addEventListener("click", function(){ chatAsk(t(k)); });
+    box.appendChild(b);
+  });
+}
+function chatAsk(text){
+  chatPush("me", text);
+  setTimeout(function(){ chatAnswer(text); }, 160);
+}
+function openChat(){
+  $("#chatPanel").classList.add("is-open");
+  $("#chatFab").hidden=true;
+  if(!$("#chatLog").children.length){ chatPush("bot", t("chat.hello")); }
+  renderChatSugg();
+  setTimeout(function(){ $("#chatInput").focus(); },60);
+  document.addEventListener("keydown", chatKeys);
+}
+function closeChat(){
+  $("#chatPanel").classList.remove("is-open");
+  $("#chatFab").hidden=false;
+  document.removeEventListener("keydown", chatKeys);
+}
+function chatKeys(e){ if(e.key==="Escape"){ closeChat(); $("#chatFab").focus(); } }
+function renderChatCountry(){
+  var sel=$("#chatCountry"); if(!sel) return;
+  if(sel.dataset.lang!==LANG){
+    sel.innerHTML="";
+    COUNTRIES.forEach(function(c){ var o=document.createElement("option"); o.value=c.c; o.textContent=c[LANG]||c.en; sel.appendChild(o); });
+    sel.dataset.lang=LANG;
+  }
+  sel.value=country();
+}
+
 /* ---------------------------------------------------------------- static lists */
 var EXT_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 function renderResources(){
@@ -2098,6 +2549,24 @@ function renderFaq(){
     });
     wrap.appendChild(btn); wrap.appendChild(pane); box.appendChild(wrap);
   });
+}
+function renderStory(){
+  var box=$("#abBody"); if(!box) return;
+  var d=STORY[LANG]||STORY.en;
+  box.innerHTML="";
+  var lead=el("p","lead",d.lead); box.appendChild(lead);
+  d.paras.slice(0,2).forEach(function(x){ box.appendChild(el("p",null,x)); });
+  var bq=document.createElement("blockquote"); bq.textContent=d.quote; box.appendChild(bq);
+  d.paras.slice(2).forEach(function(x){ box.appendChild(el("p",null,x)); });
+  box.appendChild(el("h3",null,d.valuesTitle));
+  var grid=el("div","values");
+  d.values.forEach(function(v){
+    var c=el("div","value");
+    c.appendChild(el("h4",null,v[0]));
+    c.appendChild(el("p",null,v[1]));
+    grid.appendChild(c);
+  });
+  box.appendChild(grid);
 }
 function renderPrivacy(){
   var box=$("#pvList"); if(!box) return; box.innerHTML="";
@@ -2160,7 +2629,8 @@ function copyContact(){
 
 /* ---------------------------------------------------------------- render all */
 function renderAll(){
-  renderResources(); renderFaq(); renderPrivacy(); renderContactTopics();
+  renderResources(); renderFaq(); renderPrivacy(); renderContactTopics(); renderStory();
+  renderChatCountry(); renderChatSugg();
   var r=currentRoute();
   if(r==="assessment") renderQuestion();
   if(r==="results") renderResults();
@@ -2224,6 +2694,7 @@ function init(){
 
   $("#homeCountry").addEventListener("change", function(){
     store("country", this.value);
+    var cs=$("#chatCountry"); if(cs) cs.value=this.value;
     toast(t("home.countrySaved",{c:countryObj()[LANG]||countryObj().en}));
   });
   $("#carSearch").addEventListener("input", renderCareers);
@@ -2282,6 +2753,19 @@ function init(){
   });
   $("#ctCopy").addEventListener("click", copyContact);
 
+  $("#chatFab").addEventListener("click", openChat);
+  $("#chatClose").addEventListener("click", function(){ closeChat(); $("#chatFab").focus(); });
+  $("#chatForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v=$("#chatInput").value.trim();
+    if(!v) return;
+    $("#chatInput").value="";
+    chatAsk(v);
+  });
+  $("#chatCountry").addEventListener("change", function(){
+    store("country", this.value);
+    var sel=$("#homeCountry"); if(sel) sel.value=this.value;
+  });
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalBackdrop").addEventListener("click", closeModal);
 
