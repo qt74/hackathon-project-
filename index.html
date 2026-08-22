@@ -287,6 +287,49 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 }
 .hero__dial canvas{width:100%;height:100%;display:block;border-radius:50%}
 
+/* ---------- start bar ---------- */
+.startbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-block-start:30px;max-width:560px}
+.startbar__field{flex:1 1 240px;min-width:0}
+.startbar__go{flex:0 0 auto;height:46px}
+
+/* ---------- entry tiles ---------- */
+.tiles{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(232px,1fr))}
+.tile{
+  display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;
+  background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow-1);position:relative;overflow:hidden;
+  transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+.tile:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow-2);color:inherit}
+.tile__icon{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--accent-wash);color:var(--accent);flex:0 0 auto}
+.tile__icon svg{width:19px;height:19px}
+.tile h3{font-size:1.04rem;letter-spacing:-.01em}
+.tile p{color:var(--text-2);font-size:.9rem}
+.tile__go{color:var(--accent);font-size:.88rem;font-weight:600;margin-block-start:auto;padding-block-start:6px}
+
+/* ---------- provider strip ---------- */
+.provider-strip{display:flex;flex-wrap:wrap;gap:10px}
+.provider{
+  display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+  background:var(--surface);border:1px solid var(--line-soft);border-radius:100px;
+  padding:9px 17px;color:var(--text-2);font-size:.9rem;font-weight:500;
+  transition:border-color .16s ease,color .16s ease,transform .16s ease;
+}
+.provider:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+.provider__dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+
+/* ---------- closing panel ---------- */
+.closer{
+  text-align:center;padding:clamp(36px,6vw,64px) 24px;border-radius:var(--radius);
+  background:
+    radial-gradient(60% 120% at 30% 0%, var(--accent-wash) 0%, transparent 70%),
+    radial-gradient(60% 120% at 80% 100%, var(--teal-wash) 0%, transparent 70%),
+    var(--surface);
+  border:1px solid var(--line-soft);
+}
+.closer h2{font-family:var(--font-display);font-size:clamp(1.4rem,3.2vw,2.1rem);font-weight:700;letter-spacing:-.028em;max-width:22ch;margin-inline:auto}
+:root[lang="ar"] .closer h2{letter-spacing:0;max-width:26ch}
+
 /* ---------- steps (ordered process) ---------- */
 .steps{counter-reset:step;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .step{position:relative;padding-block-start:14px;border-block-start:2px solid var(--line)}
@@ -543,10 +586,15 @@ ul,ol{margin:0;padding-inline-start:1.25em}
         <p class="eyebrow" data-t="home.eyebrow">Career guidance · Arabic &amp; English</p>
         <h1 id="homeTitle" data-t="home.title">Find the work that fits how you think.</h1>
         <p class="hero__lede" data-t="home.lede">A 30-question interest assessment, a library of real career paths, a step-by-step learning plan, and a CV builder — all in one place, in Arabic or English.</p>
-        <div class="btn-row hero__cta">
-          <a class="btn btn--primary" href="#/assessment" data-t="home.cta1">Start the assessment</a>
-          <a class="btn btn--ghost" href="#/careers" data-t="home.cta2">Browse careers</a>
+
+        <div class="startbar">
+          <div class="field startbar__field">
+            <label for="homeCountry" data-t="home.countryLabel">Where are you job hunting?</label>
+            <select class="select" id="homeCountry"></select>
+          </div>
+          <a class="btn btn--primary startbar__go" href="#/assessment" data-t="home.cta1">Start the assessment</a>
         </div>
+
         <p class="hero__note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5.5L12 2 4 5.5V12c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           <span data-t="home.privacy">Everything runs in your browser. No account, no tracking, no data sent anywhere.</span>
@@ -556,7 +604,16 @@ ul,ol{margin:0;padding-inline-start:1.25em}
     </div>
   </div>
 
-  <div class="wrap stack" style="gap:64px">
+  <div class="wrap stack" style="gap:72px">
+
+    <div>
+      <div class="section-head">
+        <p class="eyebrow" data-t="home.doEyebrow">Start anywhere</p>
+        <h2 data-t="home.doTitle">Four ways in</h2>
+      </div>
+      <div class="tiles" id="homeTiles"></div>
+    </div>
+
     <div>
       <div class="section-head">
         <p class="eyebrow" data-t="home.howEyebrow">How it works</p>
@@ -570,6 +627,16 @@ ul,ol{margin:0;padding-inline-start:1.25em}
       </div>
     </div>
 
+    <div>
+      <div class="section-head">
+        <p class="eyebrow" data-t="home.peekEyebrow">From the library</p>
+        <h2 data-t="home.peekTitle">Careers people are looking at</h2>
+        <p data-t="home.peekLede">A sample of the twenty paths inside. Open any one for the day-to-day work, the skills that matter, and how people get in.</p>
+      </div>
+      <div class="grid grid--3" id="homePeek"></div>
+      <p style="margin-block-start:18px"><a href="#/careers" data-t="home.peekAll">See all twenty careers →</a></p>
+    </div>
+
     <div class="stats">
       <div class="stat"><div class="stat__num" data-count="20">20</div><div class="stat__label" data-t="home.st1">Career paths, fully detailed</div></div>
       <div class="stat"><div class="stat__num" data-count="30">30</div><div class="stat__label" data-t="home.st2">Assessment questions</div></div>
@@ -579,16 +646,18 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 
     <div>
       <div class="section-head">
-        <p class="eyebrow" data-t="home.featEyebrow">What is inside</p>
-        <h2 data-t="home.featTitle">Built to be used, not just read</h2>
+        <p class="eyebrow" data-t="home.learnEyebrow">Where to learn</p>
+        <h2 data-t="home.learnTitle">Courses and certificates that count</h2>
+        <p data-t="home.learnLede">Every career profile links straight to the places that teach it. All free to browse.</p>
       </div>
-      <div class="grid grid--3">
-        <article class="card stack" style="gap:8px"><h3 data-t="home.f1t">Interest assessment</h3><p style="color:var(--text-2);font-size:.93rem" data-t="home.f1b">Based on the six-type RIASEC model used by career counsellors worldwide. Your answers are saved locally so you can resume.</p><a href="#/assessment" data-t="home.f1l">Take it →</a></article>
-        <article class="card stack" style="gap:8px"><h3 data-t="home.f2t">Career library</h3><p style="color:var(--text-2);font-size:.93rem" data-t="home.f2b">Twenty paths across technology, health, business, design, engineering and education — with skills, entry routes and demand.</p><a href="#/careers" data-t="home.f2l">Explore →</a></article>
-        <article class="card stack" style="gap:8px"><h3 data-t="home.f3t">Learning plan</h3><p style="color:var(--text-2);font-size:.93rem" data-t="home.f3b">A four-phase checklist from foundations to first job, tailored to the career you choose. Progress is remembered.</p><a href="#/roadmap" data-t="home.f3l">Open plan →</a></article>
-        <article class="card stack" style="gap:8px"><h3 data-t="home.f4t">CV builder</h3><p style="color:var(--text-2);font-size:.93rem" data-t="home.f4b">Fill a short form, watch a clean one-page CV build itself, then print it or save it as PDF in Arabic or English.</p><a href="#/cv" data-t="home.f4l">Build a CV →</a></article>
-        <article class="card stack" style="gap:8px"><h3 data-t="home.f5t">Curated resources</h3><p style="color:var(--text-2);font-size:.93rem" data-t="home.f5b">Free and low-cost places to learn, plus the job boards worth your time in the Gulf and worldwide.</p><a href="#/resources" data-t="home.f5l">See the list →</a></article>
-        <article class="card stack" style="gap:8px"><h3 data-t="home.f6t">Private by design</h3><p style="color:var(--text-2);font-size:.93rem" data-t="home.f6b">No sign-up, no analytics, no third-party scripts. Your answers never leave the device you are using.</p><a href="#/privacy" data-t="home.f6l">How it works →</a></article>
+      <div class="provider-strip" id="homeProviders"></div>
+    </div>
+
+    <div class="closer">
+      <h2 data-t="home.closeTitle">Twenty minutes now beats another year of guessing.</h2>
+      <div class="btn-row" style="justify-content:center;margin-block-start:22px">
+        <a class="btn btn--primary" href="#/assessment" data-t="home.cta1">Start the assessment</a>
+        <a class="btn btn--ghost" href="#/careers" data-t="home.cta2">Browse careers</a>
       </div>
     </div>
   </div>
@@ -891,6 +960,19 @@ var T = {
     "nav.careers":"Careers","nav.roadmap":"Learning plan","nav.cv":"CV builder",
     "nav.resources":"Resources","nav.faq":"FAQ","nav.privacy":"Privacy","nav.contact":"Contact",
     "a11y.lang":"Switch language to Arabic","a11y.theme":"Switch between light and dark","a11y.menu":"Open menu","a11y.close":"Close",
+    "home.countryLabel":"Where are you job hunting?",
+    "home.doEyebrow":"Start anywhere","home.doTitle":"Four ways in",
+    "home.t1t":"Take the assessment","home.t1b":"Thirty questions on what you enjoy. Six minutes, and you can stop and come back.","home.t1g":"Begin →",
+    "home.t2t":"Browse the careers","home.t2b":"Twenty paths with the real day-to-day work, the skills, and how people get in.","home.t2g":"Explore →",
+    "home.t3t":"Build a learning plan","home.t3b":"Four ordered phases from foundations to first job, built from your chosen career.","home.t3g":"Plan it →",
+    "home.t4t":"Write your CV","home.t4b":"A clean one-page CV that builds as you type, in Arabic or English, ready to print.","home.t4g":"Build it →",
+    "home.peekEyebrow":"From the library","home.peekTitle":"Careers people are looking at",
+    "home.peekLede":"A sample of the twenty paths inside. Open any one for the day-to-day work, the skills that matter, and how people get in.",
+    "home.peekAll":"See all twenty careers →",
+    "home.learnEyebrow":"Where to learn","home.learnTitle":"Courses and certificates that count",
+    "home.learnLede":"Every career profile links straight to the places that teach it. All free to browse.",
+    "home.closeTitle":"Twenty minutes now beats another year of guessing.",
+    "home.countrySaved":"Job boards are now tuned to {c}.",
     "home.eyebrow":"Career guidance · Arabic & English",
     "home.title":"Find the work that fits how you think.",
     "home.lede":"A 30-question interest assessment, a library of real career paths, a step-by-step learning plan, and a CV builder — all in one place, in Arabic or English.",
@@ -976,6 +1058,19 @@ T.ar = {
   "nav.careers":"المهن","nav.roadmap":"خطة التعلّم","nav.cv":"السيرة الذاتية",
   "nav.resources":"المصادر","nav.faq":"الأسئلة الشائعة","nav.privacy":"الخصوصية","nav.contact":"تواصل معنا",
   "a11y.lang":"التبديل إلى اللغة الإنجليزية","a11y.theme":"التبديل بين الوضع الفاتح والداكن","a11y.menu":"فتح القائمة","a11y.close":"إغلاق",
+  "home.countryLabel":"أين تبحث عن عمل؟",
+  "home.doEyebrow":"ابدأ من حيث شئت","home.doTitle":"أربعة مداخل",
+  "home.t1t":"ابدأ الاختبار","home.t1b":"ثلاثون سؤالًا عمّا تستمتع به. ست دقائق، ويمكنك التوقف والعودة.","home.t1g":"ابدأ ←",
+  "home.t2t":"تصفّح المهن","home.t2b":"عشرون مسارًا بطبيعة العمل اليومية والمهارات وطرق الدخول.","home.t2g":"استكشف ←",
+  "home.t3t":"ابنِ خطة تعلّم","home.t3b":"أربع مراحل مرتّبة من الأساسيات إلى أول وظيفة، مبنية على المهنة التي تختارها.","home.t3g":"خطّط ←",
+  "home.t4t":"اكتب سيرتك الذاتية","home.t4b":"سيرة أنيقة من صفحة واحدة تتكوّن أثناء الكتابة، بالعربية أو الإنجليزية، جاهزة للطباعة.","home.t4g":"أنشئها ←",
+  "home.peekEyebrow":"من المكتبة","home.peekTitle":"مهن يطّلع عليها الناس",
+  "home.peekLede":"نماذج من المسارات العشرين بالداخل. افتح أيًّا منها لترى طبيعة العمل والمهارات المهمة وطرق الدخول.",
+  "home.peekAll":"اعرض المهن العشرين ←",
+  "home.learnEyebrow":"أين تتعلّم","home.learnTitle":"دورات وشهادات لها وزن",
+  "home.learnLede":"كل ملف مهنة يقودك مباشرة إلى الجهات التي تُعلّمها. وتصفّحها كله مجاني.",
+  "home.closeTitle":"عشرون دقيقة الآن خير من سنة أخرى من التخمين.",
+  "home.countrySaved":"ضُبطت مواقع التوظيف على {c}.",
   "home.eyebrow":"إرشاد مهني · بالعربية والإنجليزية",
   "home.title":"اكتشف العمل الذي يناسب طريقة تفكيرك.",
   "home.lede":"اختبار ميول من ٣٠ سؤالًا، ومكتبة مسارات مهنية حقيقية، وخطة تعلّم خطوة بخطوة، ومنشئ سيرة ذاتية — كل ذلك في مكان واحد، بالعربية أو الإنجليزية.",
@@ -1339,6 +1434,25 @@ var RESOURCES = {
   {u:"https://www.stats.gov.sa", en:{t:"GASTAT",d:"Saudi labour market and employment statistics, straight from the source."}, ar:{t:"الهيئة العامة للإحصاء",d:"إحصاءات سوق العمل والتوظيف في السعودية من المصدر مباشرة."}}
  ]
 };
+var COUNTRIES = [
+ {c:"sa", en:"Saudi Arabia", ar:"السعودية",  boards:[["Taqat","طاقات","https://www.taqat.sa"],["Bayt","بيت.كوم","https://www.bayt.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"ae", en:"United Arab Emirates", ar:"الإمارات", boards:[["Bayt","بيت.كوم","https://www.bayt.com"],["GulfTalent","جلف تالنت","https://www.gulftalent.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"kw", en:"Kuwait", ar:"الكويت", boards:[["Bayt","بيت.كوم","https://www.bayt.com"],["GulfTalent","جلف تالنت","https://www.gulftalent.com"]]},
+ {c:"qa", en:"Qatar", ar:"قطر", boards:[["Bayt","بيت.كوم","https://www.bayt.com"],["GulfTalent","جلف تالنت","https://www.gulftalent.com"]]},
+ {c:"bh", en:"Bahrain", ar:"البحرين", boards:[["Bayt","بيت.كوم","https://www.bayt.com"],["GulfTalent","جلف تالنت","https://www.gulftalent.com"]]},
+ {c:"om", en:"Oman", ar:"عُمان", boards:[["Bayt","بيت.كوم","https://www.bayt.com"],["GulfTalent","جلف تالنت","https://www.gulftalent.com"]]},
+ {c:"eg", en:"Egypt", ar:"مصر", boards:[["Wuzzuf","وظّفني","https://wuzzuf.net"],["Bayt","بيت.كوم","https://www.bayt.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"jo", en:"Jordan", ar:"الأردن", boards:[["Akhtaboot","أخطبوط","https://www.akhtaboot.com"],["Bayt","بيت.كوم","https://www.bayt.com"]]},
+ {c:"ma", en:"Morocco", ar:"المغرب", boards:[["Rekrute","ريكروت","https://www.rekrute.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"dz", en:"Algeria", ar:"الجزائر", boards:[["Emploitic","إمبلواتيك","https://www.emploitic.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"tn", en:"Tunisia", ar:"تونس", boards:[["Tanitjobs","تانيت جوبز","https://www.tanitjobs.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"iq", en:"Iraq", ar:"العراق", boards:[["Bayt","بيت.كوم","https://www.bayt.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"tr", en:"Turkey", ar:"تركيا", boards:[["Kariyer","كاريير","https://www.kariyer.net"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"uk", en:"United Kingdom", ar:"المملكة المتحدة", boards:[["Indeed","إنديد","https://www.indeed.co.uk"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"]]},
+ {c:"us", en:"United States", ar:"الولايات المتحدة", boards:[["Indeed","إنديد","https://www.indeed.com"],["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"],["Handshake","هاندشيك","https://joinhandshake.com"]]},
+ {c:"other", en:"Somewhere else", ar:"دولة أخرى", boards:[["LinkedIn","لينكدإن","https://www.linkedin.com/jobs"],["Indeed","إنديد","https://www.indeed.com"]]}
+];
+
 var FAQ = [
  {en:{q:"Is this really free?",a:"Yes, completely. There is no account, no paid tier and nothing to unlock. The site is a single page of code that runs on your device."},
   ar:{q:"هل الموقع مجاني فعلًا؟",a:"نعم، مجاني بالكامل. لا يوجد حساب ولا اشتراك مدفوع ولا محتوى مقفل. الموقع صفحة واحدة من الشيفرة تعمل على جهازك."}},
@@ -1477,7 +1591,7 @@ function router(){
   if(r==="roadmap") renderRoadmap();
   if(r==="assessment") renderQuestion();
   if(r==="cv") renderCV();
-  if(r==="home") drawHero();
+  if(r==="home"){ renderHome(); drawHero(); }
   window.scrollTo({top:0,behavior:"auto"});
   var head=$("#view-"+r+" h1, #view-"+r+" h2");
   if(head && document.activeElement!==document.body){ /* keep focus sane on nav */ }
@@ -1907,6 +2021,66 @@ function renderCV(){
   p.innerHTML=html;
   p.setAttribute("dir", LANG==="ar" ? "rtl" : "ltr");
 }
+/* ---------------------------------------------------------------- home */
+var TILE_ICONS={
+ t1:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.4"/>',
+ t2:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+ t3:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5"/><path d="m3.5 12 1.2 1.2L7 11"/><path d="m3.5 18 1.2 1.2L7 17"/>',
+ t4:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'
+};
+function country(){ return store("country") || "sa"; }
+function countryObj(){ var c=country(); return COUNTRIES.filter(function(x){return x.c===c;})[0] || COUNTRIES[0]; }
+
+function renderHome(){
+  var sel=$("#homeCountry");
+  if(sel && sel.dataset.lang!==LANG){
+    sel.innerHTML="";
+    COUNTRIES.forEach(function(c){
+      var o=document.createElement("option"); o.value=c.c; o.textContent=c[LANG]||c.en; sel.appendChild(o);
+    });
+    sel.dataset.lang=LANG;
+  }
+  if(sel) sel.value=country();
+
+  var tiles=$("#homeTiles");
+  if(tiles){
+    tiles.innerHTML="";
+    [["t1","#/assessment"],["t2","#/careers"],["t3","#/roadmap"],["t4","#/cv"]].forEach(function(pair){
+      var k=pair[0];
+      var a=document.createElement("a"); a.className="tile"; a.href=pair[1];
+      var ic=el("div","tile__icon");
+      ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TILE_ICONS[k]+'</svg>';
+      a.appendChild(ic);
+      a.appendChild(el("h3",null,t("home."+k+"t")));
+      a.appendChild(el("p",null,t("home."+k+"b")));
+      a.appendChild(el("span","tile__go",t("home."+k+"g")));
+      tiles.appendChild(a);
+    });
+  }
+
+  var peek=$("#homePeek");
+  if(peek){
+    peek.innerHTML="";
+    var sc=scores();
+    var list = sc
+      ? CAREERS.map(function(c){return {c:c,m:matchPct(sc,c.code)};}).sort(function(a,b){return b.m-a.m;}).slice(0,3).map(function(x){return x.c;})
+      : ["software-engineer","nurse","ux-designer"].map(function(id){ return CAREERS.filter(function(c){return c.id===id;})[0]; });
+    list.forEach(function(c){ peek.appendChild(careerCard(c, sc?matchPct(sc,c.code):null, false)); });
+  }
+
+  var prov=$("#homeProviders");
+  if(prov){
+    prov.innerHTML="";
+    RESOURCES.learn.concat(RESOURCES.jobs.slice(0,2)).forEach(function(r){
+      var a=document.createElement("a");
+      a.className="provider"; a.href=r.u; a.target="_blank"; a.rel="noopener noreferrer";
+      a.appendChild(el("span","provider__dot"));
+      a.appendChild(document.createTextNode(L(r).t));
+      prov.appendChild(a);
+    });
+  }
+}
+
 /* ---------------------------------------------------------------- static lists */
 var EXT_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 function renderResources(){
@@ -2010,7 +2184,7 @@ function renderAll(){
   if(r==="careers") renderCareers();
   if(r==="roadmap") renderRoadmap();
   if(r==="cv") renderCV();
-  if(r==="home") drawHero();
+  if(r==="home"){ renderHome(); drawHero(); }
 }
 
 /* ---------------------------------------------------------------- wipe */
@@ -2065,6 +2239,10 @@ function init(){
   $("#pvClear").addEventListener("click", function(){ wipe(); toast(t("pv.cleared")); });
   $("#retakeBtn").addEventListener("click", function(){ qIdx=0; });
 
+  $("#homeCountry").addEventListener("change", function(){
+    store("country", this.value);
+    toast(t("home.countrySaved",{c:countryObj()[LANG]||countryObj().en}));
+  });
   $("#carSearch").addEventListener("input", renderCareers);
   $("#carField").addEventListener("change", renderCareers);
   $("#carSort").addEventListener("change", renderCareers);
