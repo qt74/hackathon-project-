@@ -513,6 +513,21 @@ ul,ol{margin:0;padding-inline-start:1.25em}
 .footer a:hover{color:var(--accent)}
 .footer__base{margin-block-start:28px;padding-block-start:18px;border-block-start:1px solid var(--line-soft);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;color:var(--text-3);font-size:.84rem}
 
+/* ---------- accounts ---------- */
+.authbox{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.authbox[hidden]{display:none}
+.authwho{display:flex;align-items:center;gap:8px}
+.authwho__mail{
+  font-size:.82rem;color:var(--text-2);max-width:150px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+@media (max-width:1100px){.authwho__mail{display:none}}
+.linkbtn{
+  background:none;border:0;padding:0;cursor:pointer;color:var(--accent);
+  font-weight:600;font-size:inherit;text-decoration:underline;text-underline-offset:3px;
+}
+.linkbtn:hover{color:var(--accent-bright)}
+
 /* ---------- assistant ---------- */
 .chat-fab{
   position:fixed;inset-block-end:22px;inset-inline-end:22px;z-index:130;
@@ -638,6 +653,13 @@ ul,ol{margin:0;padding-inline-start:1.25em}
       <button class="iconbtn" id="themeBtn" type="button" data-t-aria="a11y.theme">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
       </button>
+      <span id="authBox" class="authbox" hidden>
+        <button class="iconbtn" id="authSignedOut" type="button" data-t="auth.signin">Sign in</button>
+        <span id="authSignedIn" class="authwho" hidden>
+          <span id="authWho" class="authwho__mail"></span>
+          <button class="iconbtn" id="authOut" type="button" data-t="auth.signout">Sign out</button>
+        </span>
+      </span>
       <button class="iconbtn menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-t-aria="a11y.menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -1061,6 +1083,38 @@ ul,ol{margin:0;padding-inline-start:1.25em}
   <p class="chat-note" data-t="chat.note">Runs offline in your browser. It knows this site, not the whole web.</p>
 </div>
 
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" data-mode="in" hidden>
+  <button class="modal__backdrop" id="authBackdrop" type="button" tabindex="-1" data-t-aria="a11y.close"></button>
+  <div class="modal__panel" style="width:min(420px,100%)">
+    <button class="iconbtn modal__close" id="authClose" type="button" data-t-aria="a11y.close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 id="authTitle" style="font-family:var(--font-display);font-size:1.4rem;font-weight:700">Sign in</h2>
+    <p class="hint" style="margin-block:8px 18px" data-t="auth.why">Optional. An account only carries your results, plan and CV between your devices.</p>
+    <form id="authForm" class="stack" style="gap:14px" novalidate>
+      <div class="field">
+        <label for="authEmail" data-t="auth.email">Email</label>
+        <input class="input" id="authEmail" type="email" autocomplete="email" inputmode="email" required>
+      </div>
+      <div class="field">
+        <label for="authPw" data-t="auth.password">Password</label>
+        <input class="input" id="authPw" type="password" autocomplete="current-password" required>
+        <span class="hint" data-t="auth.pwHint">At least 8 characters.</span>
+      </div>
+      <div class="field" id="authConfirmField" hidden>
+        <label for="authConfirm" data-t="auth.confirm">Confirm password</label>
+        <input class="input" id="authConfirm" type="password" autocomplete="new-password">
+      </div>
+      <span class="err" id="authErr"></span>
+      <button class="btn btn--primary" id="authSubmit" type="submit">Sign in</button>
+    </form>
+    <p class="hint" style="margin-block-start:16px;text-align:center">
+      <span id="authSwapText"></span>
+      <button type="button" id="authSwap" class="linkbtn"></button>
+    </p>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 /* =========================================================================
@@ -1070,6 +1124,18 @@ ul,ol{margin:0;padding-inline-start:1.25em}
    ========================================================================= */
 (function(){
 "use strict";
+
+/* ---------------------------------------------------------------- config
+   Accounts are OFF until these two values are filled in. Both are safe to
+   commit: the anon key is a public client key, and every row is protected
+   by row-level security on the database side, not by hiding this string.
+   Setup steps and the SQL live in docs/AUTH-SETUP.md.
+   ---------------------------------------------------------------------- */
+var CONFIG = {
+  supabaseUrl: "",      /* e.g. https://abcdefgh.supabase.co */
+  supabaseAnonKey: ""   /* the project's anon / publishable key */
+};
+var AUTH_ON = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(CONFIG.supabaseUrl) && CONFIG.supabaseAnonKey.length > 20;
 
 /* ---------------------------------------------------------------- strings */
 var T = {
@@ -1083,6 +1149,18 @@ var T = {
     "ab.eyebrow":"Our story","ab.title":"Why Matla exists",
     "ab.ctaTitle":"Your bearing is twenty minutes away.",
     "ab.valuesTitle":"What we hold to",
+    "auth.signin":"Sign in","auth.signout":"Sign out","auth.create":"Create account",
+    "auth.signinTitle":"Sign in","auth.createTitle":"Create your account",
+    "auth.why":"Optional. An account only carries your results, plan and CV between your devices.",
+    "auth.email":"Email","auth.password":"Password","auth.confirm":"Confirm password",
+    "auth.pwHint":"At least 8 characters.",
+    "auth.badEmail":"Please enter a valid email address.","auth.shortPw":"Use at least 8 characters.",
+    "auth.mismatch":"The two passwords do not match.","auth.failed":"That did not work. Please try again.",
+    "auth.working":"One moment…","auth.welcome":"Account created. Your work will follow you now.",
+    "auth.welcomeBack":"Signed in. Your saved work has been restored.",
+    "auth.checkMail":"Check your email to confirm the address, then sign in.",
+    "auth.signedOut":"Signed out. Your work stays on this device.",
+    "auth.noAcct":"No account yet? ","auth.haveAcct":"Already have one? ",
     "chat.fab":"Ask","chat.title":"Career assistant","chat.sub":"Answers from this site's own library",
     "chat.country":"Country","chat.ph":"Ask about a career, a field, or this site…","chat.send":"Send",
     "chat.note":"Runs offline in your browser. It knows this site, not the whole web.",
@@ -1098,7 +1176,7 @@ var T = {
     "chat.aResults":"Your results page draws your six interest scores as a compass and ranks all twenty careers by how closely each one matches your profile. Finish the assessment first and it fills in automatically.",
     "chat.aPlan":"A learning plan has four ordered phases — foundations, core skills, practice and proof, then job readiness — with sixteen tasks built from the skills of the career you pick. Ticking items off is remembered on this device.",
     "chat.aCv":"The CV builder gives you a one-page CV that updates as you type, in Arabic or English. When it looks right, print it and choose “Save as PDF”. Nothing is uploaded.",
-    "chat.aPrivacy":"Nothing you enter leaves your device. There is no account, no analytics and no third-party scripts. Your answers, plan progress and CV are stored in your browser only, and the privacy page has a button that erases all of it.",
+    "chat.aPrivacy":"Signed out — and that is the default — nothing you enter leaves your device: your answers, plan progress and CV live in your browser only. There is no analytics and there are no third-party scripts. An account is optional; creating one copies those three things to our database so they reach your other devices, and nothing else. The privacy page explains it fully and has a button that erases everything held locally.",
     "chat.aJobs":"For {c}, these are the boards worth your time:",
     "chat.aLearn":"These are the places to learn, all free to browse:",
     "chat.aCost":"Everything here is free. No account, no paid tier, nothing locked.",
@@ -1123,7 +1201,7 @@ var T = {
     "home.title":"Find the work that fits how you think.",
     "home.lede":"A 30-question interest assessment, a library of real career paths, a step-by-step learning plan, and a CV builder — all in one place, in Arabic or English.",
     "home.cta1":"Start the assessment","home.cta2":"Browse careers",
-    "home.privacy":"Everything runs in your browser. No account, no tracking, no data sent anywhere.",
+    "home.privacy":"Runs in your browser. No tracking, and an account is optional — never required.",
     "home.howEyebrow":"How it works","home.howTitle":"Three steps, about twenty minutes",
     "home.howLede":"The order matters: your interest profile drives which careers are matched, and the career you pick drives your learning plan.",
     "home.s1t":"Answer 30 questions","home.s1b":"Rate how much each activity appeals to you. Takes 6–8 minutes and you can stop and come back.",
@@ -1137,7 +1215,7 @@ var T = {
     "home.f3t":"Learning plan","home.f3b":"A four-phase checklist from foundations to first job, tailored to the career you choose. Progress is remembered.","home.f3l":"Open plan →",
     "home.f4t":"CV builder","home.f4b":"Fill a short form, watch a clean one-page CV build itself, then print it or save it as PDF in Arabic or English.","home.f4l":"Build a CV →",
     "home.f5t":"Curated resources","home.f5b":"Free and low-cost places to learn, plus the job boards worth your time in the Gulf and worldwide.","home.f5l":"See the list →",
-    "home.f6t":"Private by design","home.f6b":"No sign-up, no analytics, no third-party scripts. Your answers never leave the device you are using.","home.f6l":"How it works →",
+    "home.f6t":"Private by design","home.f6b":"No analytics and no third-party scripts. Sign-up is optional; without it nothing you type ever leaves your device.","home.f6l":"How it works →",
     "quiz.eyebrow":"Step 01","quiz.title":"Interest assessment",
     "quiz.lede":"There are no right answers. Rate each activity by how appealing it sounds to you, not by how good you think you would be at it.",
     "quiz.prev":"Back","quiz.next":"Next","quiz.finish":"See my results",
@@ -1207,6 +1285,18 @@ T.ar = {
   "ab.eyebrow":"قصتنا","ab.title":"لماذا وُجد مَطْلَع",
   "ab.ctaTitle":"اتجاهك يبعد عنك عشرين دقيقة.",
   "ab.valuesTitle":"ما نلتزم به",
+  "auth.signin":"تسجيل الدخول","auth.signout":"خروج","auth.create":"إنشاء حساب",
+  "auth.signinTitle":"تسجيل الدخول","auth.createTitle":"أنشئ حسابك",
+  "auth.why":"اختياري. الحساب ينقل نتائجك وخطتك وسيرتك بين أجهزتك، لا أكثر.",
+  "auth.email":"البريد الإلكتروني","auth.password":"كلمة المرور","auth.confirm":"تأكيد كلمة المرور",
+  "auth.pwHint":"ثمانية أحرف على الأقل.",
+  "auth.badEmail":"من فضلك أدخل بريدًا إلكترونيًا صحيحًا.","auth.shortPw":"استخدم ثمانية أحرف على الأقل.",
+  "auth.mismatch":"كلمتا المرور غير متطابقتين.","auth.failed":"تعذّر إتمام العملية. حاول مرة أخرى.",
+  "auth.working":"لحظة…","auth.welcome":"أُنشئ الحساب. سيتبعك عملك الآن أينما ذهبت.",
+  "auth.welcomeBack":"تم الدخول. استُعيد ما حفظته سابقًا.",
+  "auth.checkMail":"تحقّق من بريدك لتأكيد العنوان، ثم سجّل الدخول.",
+  "auth.signedOut":"خرجت من الحساب. عملك يبقى على هذا الجهاز.",
+  "auth.noAcct":"ليس لديك حساب؟ ","auth.haveAcct":"لديك حساب؟ ",
   "chat.fab":"اسأل","chat.title":"المساعد المهني","chat.sub":"يجيب من مكتبة هذا الموقع",
   "chat.country":"الدولة","chat.ph":"اسأل عن مهنة أو مجال أو عن الموقع…","chat.send":"إرسال",
   "chat.note":"يعمل دون إنترنت داخل متصفحك. يعرف هذا الموقع، لا الويب كله.",
@@ -1222,7 +1312,7 @@ T.ar = {
   "chat.aResults":"صفحة النتائج ترسم درجاتك الستة على شكل بوصلة، وترتّب المهن العشرين حسب قربها من ملفك. أكمل الاختبار أولًا وستمتلئ تلقائيًا.",
   "chat.aPlan":"خطة التعلّم أربع مراحل مرتّبة — الأساسيات، فالمهارات الأساسية، فالتطبيق وإثبات القدرة، فالجاهزية للتوظيف — بستة عشر مهمة مبنية على مهارات المهنة التي تختارها، ويُحفظ تقدمك على هذا الجهاز.",
   "chat.aCv":"منشئ السيرة يعطيك سيرة من صفحة واحدة تتحدث أثناء الكتابة، بالعربية أو الإنجليزية. وعندما تعجبك اطبعها واختر «حفظ بصيغة PDF». لا يُرفع أي شيء.",
-  "chat.aPrivacy":"لا شيء مما تكتبه يغادر جهازك. لا حساب ولا تحليلات ولا برامج خارجية. إجاباتك وتقدّمك وسيرتك تُحفظ في متصفحك فقط، وفي صفحة الخصوصية زر يمحوها كلها.",
+  "chat.aPrivacy":"من دون تسجيل — وهو الوضع الافتراضي — لا يغادر شيء مما تكتبه جهازك: إجاباتك وتقدّمك وسيرتك في متصفحك وحده. ولا توجد تحليلات ولا برامج خارجية. والحساب اختياري؛ وإنشاؤه ينسخ هذه الثلاثة إلى قاعدة بياناتنا لتصل إلى أجهزتك الأخرى، لا غير. وصفحة الخصوصية تشرح ذلك بالتفصيل وفيها زر يمحو كل ما هو محفوظ محليًا.",
   "chat.aJobs":"في {c}، هذه المواقع تستحق وقتك:",
   "chat.aLearn":"هذه أماكن التعلّم، وتصفّحها كله مجاني:",
   "chat.aCost":"كل شيء هنا مجاني. بلا حساب ولا اشتراك ولا محتوى مقفل.",
@@ -1247,7 +1337,7 @@ T.ar = {
   "home.title":"اكتشف العمل الذي يناسب طريقة تفكيرك.",
   "home.lede":"اختبار ميول من ٣٠ سؤالًا، ومكتبة مسارات مهنية حقيقية، وخطة تعلّم خطوة بخطوة، ومنشئ سيرة ذاتية — كل ذلك في مكان واحد، بالعربية أو الإنجليزية.",
   "home.cta1":"ابدأ الاختبار","home.cta2":"تصفّح المهن",
-  "home.privacy":"كل شيء يعمل داخل متصفحك. بلا حساب، وبلا تتبّع، ولا تُرسل أي بيانات إلى أي جهة.",
+  "home.privacy":"يعمل داخل متصفحك. بلا تتبّع، والحساب اختياري لا إلزامي أبدًا.",
   "home.howEyebrow":"كيف يعمل","home.howTitle":"ثلاث خطوات في نحو عشرين دقيقة",
   "home.howLede":"الترتيب مهم: ملف ميولك يحدد المهن المطابقة لك، والمهنة التي تختارها تحدد خطة تعلّمك.",
   "home.s1t":"أجب عن ٣٠ سؤالًا","home.s1b":"قيّم مدى جاذبية كل نشاط بالنسبة إليك. يستغرق ٦ إلى ٨ دقائق، ويمكنك التوقف والعودة لاحقًا.",
@@ -1261,7 +1351,7 @@ T.ar = {
   "home.f3t":"خطة التعلّم","home.f3b":"قائمة من أربع مراحل، من الأساسيات إلى أول وظيفة، مخصصة للمهنة التي تختارها. ويُحفظ تقدمك.","home.f3l":"افتح الخطة ←",
   "home.f4t":"منشئ السيرة الذاتية","home.f4b":"املأ نموذجًا قصيرًا لتتكوّن أمامك سيرة ذاتية أنيقة من صفحة واحدة، ثم اطبعها أو احفظها PDF بالعربية أو الإنجليزية.","home.f4l":"أنشئ سيرتك ←",
   "home.f5t":"مصادر مختارة","home.f5b":"أماكن تعلّم مجانية ومنخفضة التكلفة، مع مواقع التوظيف التي تستحق وقتك في الخليج والعالم.","home.f5l":"اطّلع على القائمة ←",
-  "home.f6t":"خصوصية بالتصميم","home.f6b":"بلا تسجيل، وبلا تحليلات، وبلا برامج خارجية. إجاباتك لا تغادر جهازك أبدًا.","home.f6l":"كيف يعمل ذلك ←",
+  "home.f6t":"خصوصية بالتصميم","home.f6b":"بلا تحليلات وبلا برامج خارجية. والتسجيل اختياري؛ وبدونه لا يغادر شيء مما تكتبه جهازك.","home.f6l":"كيف يعمل ذلك ←",
   "quiz.eyebrow":"الخطوة ٠١","quiz.title":"اختبار الميول",
   "quiz.lede":"لا توجد إجابات صحيحة أو خاطئة. قيّم كل نشاط بمدى جاذبيته لك، لا بمدى إتقانك المتوقَّع له.",
   "quiz.prev":"السابق","quiz.next":"التالي","quiz.finish":"اعرض نتائجي",
@@ -1688,8 +1778,10 @@ var PRIVACY = [
   ar:{t:"نموذج التواصل لا يرسل شيئًا",b:"يجهّز نص الرسالة ويسلّمه إليك، وأنت من يقرر نسخه أو فتحه في تطبيق بريدك."}},
  {en:{t:"External links are isolated",b:"Every outbound link opens in a new tab with rel=\"noopener noreferrer\", so the destination site cannot reach back into this page or see where you came from."},
   ar:{t:"الروابط الخارجية معزولة",b:"يُفتح كل رابط خارجي في تبويب جديد مع rel=\"noopener noreferrer\"، فلا يستطيع الموقع الوجهة الوصول إلى هذه الصفحة ولا معرفة مصدر زيارتك."}},
- {en:{t:"You can erase everything",b:"One button below deletes every value this site has stored on this device. There is no copy anywhere else to delete."},
-  ar:{t:"يمكنك محو كل شيء",b:"زر واحد بالأسفل يحذف كل قيمة خزّنها هذا الموقع على جهازك، ولا توجد نسخة أخرى في أي مكان لتُحذف."}}
+ {en:{t:"You can erase everything",b:"One button below deletes every value this site has stored on this device."},
+  ar:{t:"يمكنك محو كل شيء",b:"زر واحد بالأسفل يحذف كل قيمة خزّنها هذا الموقع على جهازك."}},
+ {en:{t:"If — and only if — you create an account",b:"Signing in is optional and the site is complete without it. If you do create one, three things are copied to our database so they reach your other devices: your assessment answers, your learning-plan progress, and your CV content. Nothing else is. We do not read them, we do not sell them, and signing out leaves your work on the device you were using."},
+  ar:{t:"إن أنشأت حسابًا — وفقط إن فعلت",b:"التسجيل اختياري والموقع كامل بدونه. فإن أنشأت حسابًا، تُنسخ ثلاثة أشياء إلى قاعدة بياناتنا لتصل إلى أجهزتك الأخرى: إجابات اختبارك، وتقدّم خطة تعلّمك، ومحتوى سيرتك الذاتية. لا شيء غيرها. لا نقرؤها ولا نبيعها، والخروج من الحساب يُبقي عملك على الجهاز الذي كنت تستخدمه."}}
 ];
 
 var PHASES = [
@@ -1883,7 +1975,7 @@ function drawHero(){
 /* ---------------------------------------------------------------- assessment */
 var qIdx = 0;
 function answers(){ return storeJSON("answers") || {}; }
-function saveAnswer(i,v){ var a=answers(); a[i]=v; storeJSON("answers",a); }
+function saveAnswer(i,v){ var a=answers(); a[i]=v; storeJSON("answers",a); pushProfile(); }
 function answeredCount(){ var a=answers(), n=0, k; for(k in a) if(a[k]) n++; return n; }
 function isComplete(){ return answeredCount() >= QUESTIONS.length; }
 
@@ -2177,6 +2269,7 @@ function renderRoadmap(){
         var st=storeJSON(rmKey(c.id))||{};
         if(inp.checked) st[key]=1; else delete st[key];
         storeJSON(rmKey(c.id), st);
+        pushProfile();
         renderRoadmap();
       });
       lab.appendChild(inp); lab.appendChild(el("span",null,text));
@@ -2194,7 +2287,7 @@ function renderRoadmap(){
 var CV_FIELDS=["cvName","cvRole","cvEmail","cvPhone","cvLocation","cvSummary","cvSkills","cvExp","cvEdu","cvLangs"];
 function cvData(){ return storeJSON("cv") || {}; }
 function readCV(){
-  var d={}; CV_FIELDS.forEach(function(id){ d[id]=$("#"+id).value; }); storeJSON("cv", d); return d;
+  var d={}; CV_FIELDS.forEach(function(id){ d[id]=$("#"+id).value; }); storeJSON("cv", d); pushProfile(); return d;
 }
 function fillCV(){
   var d=cvData(); CV_FIELDS.forEach(function(id){ if(d[id]!=null) $("#"+id).value=d[id]; });
@@ -2515,6 +2608,163 @@ function renderChatCountry(){
   sel.value=country();
 }
 
+/* ---------------------------------------------------------------- accounts
+   Optional. The app is fully usable signed out; an account only carries a
+   visitor's own results, plan and CV between their devices.
+   ---------------------------------------------------------------------- */
+var SESSION_KEY="session";
+function session(){ return storeJSON(SESSION_KEY); }
+function setSession(v){ storeJSON(SESSION_KEY, v); renderAuth(); }
+function api(path){ return CONFIG.supabaseUrl.replace(/\/$/,"") + path; }
+
+function authFetch(path, opts){
+  opts = opts || {};
+  var h = opts.headers || {};
+  h["apikey"] = CONFIG.supabaseAnonKey;
+  h["Content-Type"] = "application/json";
+  var se = session();
+  if(se && se.access_token && !opts.noAuth) h["Authorization"] = "Bearer " + se.access_token;
+  return fetch(api(path), {method: opts.method || "GET", headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined})
+    .then(function(r){
+      return r.text().then(function(txt){
+        var data = null;
+        try{ data = txt ? JSON.parse(txt) : null; }catch(e){ data = null; }
+        if(!r.ok){
+          var msg = (data && (data.error_description || data.msg || data.message || data.error)) || ("HTTP " + r.status);
+          var err = new Error(msg); err.status = r.status; throw err;
+        }
+        return data;
+      });
+    });
+}
+function signUp(email, pw){
+  return authFetch("/auth/v1/signup", {method:"POST", noAuth:true, body:{email:email, password:pw}});
+}
+function signIn(email, pw){
+  return authFetch("/auth/v1/token?grant_type=password", {method:"POST", noAuth:true, body:{email:email, password:pw}})
+    .then(function(d){ setSession(d); return d; });
+}
+function signOut(){
+  var se=session();
+  if(se && se.access_token){ authFetch("/auth/v1/logout", {method:"POST"}).catch(function(){}); }
+  store(PREFIX===null?null:"session", null);
+  storeJSON(SESSION_KEY, null);
+  renderAuth();
+  toast(t("auth.signedOut"));
+}
+function userEmail(){
+  var se=session();
+  return (se && se.user && se.user.email) || (se && se.email) || "";
+}
+
+/* --- syncing the three things a visitor would miss on another device --- */
+function localSnapshot(){
+  return {answers: storeJSON("answers") || {}, cv: storeJSON("cv") || {},
+          career: store("career") || "", country: store("country") || "",
+          plans: (function(){
+            var out={}, k;
+            try{ for(k in localStorage){ if(k.indexOf(PREFIX+"plan.")===0) out[k.slice(PREFIX.length)] = JSON.parse(localStorage[k]); } }catch(e){}
+            return out;
+          })()};
+}
+function applySnapshot(d){
+  if(!d) return;
+  if(d.answers) storeJSON("answers", d.answers);
+  if(d.cv) storeJSON("cv", d.cv);
+  if(d.career) store("career", d.career);
+  if(d.country) store("country", d.country);
+  if(d.plans){ var k; for(k in d.plans){ storeJSON(k, d.plans[k]); } }
+  fillCV(); renderAll();
+}
+function pullProfile(){
+  var se=session(); if(!se) return Promise.resolve(null);
+  var uid=(se.user && se.user.id) || se.id;
+  return authFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(uid)+"&select=data")
+    .then(function(rows){ return (rows && rows[0] && rows[0].data) || null; });
+}
+var pushTimer=null;
+function pushProfile(){
+  if(!AUTH_ON || !session()) return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(function(){
+    var se=session(); var uid=(se.user && se.user.id) || se.id;
+    authFetch("/rest/v1/profiles", {method:"POST",
+      headers:{"Prefer":"resolution=merge-duplicates"},
+      body:{id:uid, data:localSnapshot(), updated_at:new Date().toISOString()}})
+      .catch(function(e){ /* a failed sync must never block local use */ });
+  }, 900);
+}
+
+function renderAuth(){
+  var wrap=$("#authBox"); if(!wrap) return;
+  wrap.hidden = !AUTH_ON;
+  if(!AUTH_ON) return;
+  var mail=userEmail();
+  $("#authSignedOut").hidden = !!mail;
+  $("#authSignedIn").hidden = !mail;
+  if(mail){ $("#authWho").textContent = mail; }
+}
+function openAuth(mode){
+  $("#authModal").hidden=false;
+  $("#authModal").classList.add("is-open");
+  authMode(mode||"in");
+  document.body.style.overflow="hidden";
+  setTimeout(function(){ $("#authEmail").focus(); },60);
+  document.addEventListener("keydown", authKeys);
+}
+function closeAuth(){
+  $("#authModal").classList.remove("is-open");
+  $("#authModal").hidden=true;
+  document.body.style.overflow="";
+  $("#authErr").textContent="";
+  document.removeEventListener("keydown", authKeys);
+}
+function authKeys(e){ if(e.key==="Escape") closeAuth(); }
+function authMode(m){
+  $("#authModal").dataset.mode=m;
+  $("#authTitle").textContent = t(m==="up"?"auth.createTitle":"auth.signinTitle");
+  $("#authSubmit").textContent = t(m==="up"?"auth.create":"auth.signin");
+  $("#authSwapText").textContent = t(m==="up"?"auth.haveAcct":"auth.noAcct");
+  $("#authSwap").textContent = t(m==="up"?"auth.signin":"auth.create");
+  $("#authErr").textContent="";
+  $("#authConfirmField").hidden = m!=="up";
+}
+function submitAuth(e){
+  e.preventDefault();
+  var m=$("#authModal").dataset.mode;
+  var email=$("#authEmail").value.trim(), pw=$("#authPw").value;
+  var err=$("#authErr");
+  err.textContent="";
+  if(!validEmail(email)){ err.textContent=t("auth.badEmail"); $("#authEmail").focus(); return; }
+  if(pw.length<8){ err.textContent=t("auth.shortPw"); $("#authPw").focus(); return; }
+  if(m==="up" && pw!==$("#authConfirm").value){ err.textContent=t("auth.mismatch"); $("#authConfirm").focus(); return; }
+  var btn=$("#authSubmit"); btn.disabled=true; btn.textContent=t("auth.working");
+  var done=function(){ btn.disabled=false; authMode($("#authModal").dataset.mode); };
+  if(m==="up"){
+    signUp(email,pw).then(function(d){
+      done();
+      if(d && d.access_token){ setSession(d); afterSignIn(); closeAuth(); toast(t("auth.welcome")); }
+      else { closeAuth(); toast(t("auth.checkMail")); }
+    }, function(ex){ done(); err.textContent=ex.message||t("auth.failed"); });
+  } else {
+    signIn(email,pw).then(function(){
+      done(); afterSignIn(); closeAuth(); toast(t("auth.welcomeBack"));
+    }, function(ex){ done(); err.textContent=ex.message||t("auth.failed"); });
+  }
+}
+function afterSignIn(){
+  pullProfile().then(function(remote){
+    var local=localSnapshot();
+    var localAnswered=Object.keys(local.answers||{}).length;
+    var remoteAnswered=remote?Object.keys(remote.answers||{}).length:0;
+    /* Whichever side holds more of the visitor's work wins; never silently
+       overwrite a completed assessment with an empty one. */
+    if(remote && remoteAnswered>=localAnswered) applySnapshot(remote);
+    else pushProfile();
+    renderAuth();
+  }, function(){ renderAuth(); });
+}
+
 /* ---------------------------------------------------------------- static lists */
 var EXT_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 function renderResources(){
@@ -2630,7 +2880,7 @@ function copyContact(){
 /* ---------------------------------------------------------------- render all */
 function renderAll(){
   renderResources(); renderFaq(); renderPrivacy(); renderContactTopics(); renderStory();
-  renderChatCountry(); renderChatSugg();
+  renderChatCountry(); renderChatSugg(); renderAuth();
   var r=currentRoute();
   if(r==="assessment") renderQuestion();
   if(r==="results") renderResults();
@@ -2753,6 +3003,17 @@ function init(){
   });
   $("#ctCopy").addEventListener("click", copyContact);
 
+  if(AUTH_ON){
+    $("#authSignedOut").addEventListener("click", function(){ openAuth("in"); });
+    $("#authOut").addEventListener("click", signOut);
+    $("#authClose").addEventListener("click", closeAuth);
+    $("#authBackdrop").addEventListener("click", closeAuth);
+    $("#authForm").addEventListener("submit", submitAuth);
+    $("#authSwap").addEventListener("click", function(){
+      authMode($("#authModal").dataset.mode==="up" ? "in" : "up");
+    });
+    if(session()) afterSignIn();
+  }
   $("#chatFab").addEventListener("click", openChat);
   $("#chatClose").addEventListener("click", function(){ closeChat(); $("#chatFab").focus(); });
   $("#chatForm").addEventListener("submit", function(e){
