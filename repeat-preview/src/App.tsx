@@ -259,8 +259,9 @@ function Home({ ctx }: { ctx: Ctx }) {
       </section>
 
       {/* Four service modes. Each says its details are pending rather than inventing them. */}
-      <section className="container-x section-y border-t border-black/10">
-        <h2 className="type-h2 mb-10">{t("howToOrder")}</h2>
+      <section id="how-to-order" className="container-x section-y border-t border-black/10"
+        aria-labelledby="how-to-order-h">
+        <h2 id="how-to-order-h" className="type-h2 mb-10">{t("howToOrder")}</h2>
         <ul className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {serviceModes.map((m) => (
             <li key={m} className="border-t border-black pt-4">

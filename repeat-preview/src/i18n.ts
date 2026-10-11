@@ -20,10 +20,9 @@ export const en = {
   sampleImage: "Sample image",
 
   howToOrder: "How to order",
-  delivery: "Delivery", pickup: "Pickup", dineIn: "Dine-in", catering: "Catering",
+  delivery: "Delivery", pickup: "Pickup", catering: "Catering",
   deliveryBody: "Delivery areas, fees and times pending approval.",
   pickupBody: "Collection address and opening hours pending approval.",
-  dineInBody: "Scan at the table to browse this menu.",
   cateringBody: "Event orders, custom cakes and gift boxes. Lead times pending approval.",
 
   allSections: "All",
@@ -71,10 +70,9 @@ export const ar: Record<keyof typeof en, string> = {
   sampleImage: "صورة تجريبية",
 
   howToOrder: "كيفية الطلب",
-  delivery: "التوصيل", pickup: "الاستلام", dineIn: "تناول في المطعم", catering: "خدمة المناسبات",
+  delivery: "التوصيل", pickup: "الاستلام", catering: "خدمة المناسبات",
   deliveryBody: "مناطق ورسوم وأوقات التوصيل قيد الاعتماد.",
   pickupBody: "عنوان الاستلام وساعات العمل قيد الاعتماد.",
-  dineInBody: "امسح الرمز على الطاولة لتصفح هذه القائمة.",
   cateringBody: "طلبات المناسبات والكيك المخصص وعلب الهدايا. مدة التحضير قيد الاعتماد.",
 
   allSections: "الكل",

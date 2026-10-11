@@ -101,7 +101,7 @@ export const menu: MenuItem[] = [
 ];
 
 /** How customers get the order. Details are pending — none are invented here. */
-export const serviceModes = ["delivery", "pickup", "dineIn", "catering"] as const;
+export const serviceModes = ["delivery", "pickup", "catering"] as const;
 export type ServiceMode = (typeof serviceModes)[number];
 
 export const formatQAR = (v: number) =>
