@@ -5,8 +5,11 @@ import { makeT, pick, type Locale, type TKey } from "./i18n";
 
 const INSTAGRAM_URL = "https://www.instagram.com/repeat.qa";
 const DIET_CODE: Record<DietTag, string> = {
-  vegetarian: "V", vegan: "VG", glutenFree: "GF", containsNuts: "N", spicy: "S",
+  containsNuts: "N", glutenFree: "GF", vegan: "VG", dairyFree: "DF", eggFree: "EF",
 };
+/** Positive filters only. "Contains nuts" is an allergen warning, so it is offered as
+ *  "without nuts" instead — nobody filters TO the thing they are allergic to. */
+const DIET_FILTERS: DietTag[] = ["vegan", "glutenFree", "dairyFree", "eggFree"];
 const DIET_TAGS = Object.keys(DIET_CODE) as DietTag[];
 
 type Route = { n: "home" } | { n: "menu" } | { n: "page"; key: PageKey };
@@ -279,13 +282,14 @@ function Home({ ctx }: { ctx: Ctx }) {
 function MenuPage({ ctx }: { ctx: Ctx }) {
   const { t, locale } = ctx;
   const [q, setQ] = useState("");
-  const [diet, setDiet] = useState<DietTag | "all">("all");
+  const [diet, setDiet] = useState<DietTag | "all" | "noNuts">("all");
   const refs = useRef<Record<string, HTMLElement | null>>({});
 
   const term = q.trim().toLowerCase();
   const filtered = useMemo(
     () => menu.filter((m) => {
-      if (diet !== "all" && !m.tags.includes(diet)) return false;
+      if (diet === "noNuts" && m.tags.includes("containsNuts")) return false;
+      if (diet !== "all" && diet !== "noNuts" && !m.tags.includes(diet)) return false;
       if (!term) return true;
       return [m.nameEn, m.nameAr, m.descEn].some((s) => s?.toLowerCase().includes(term));
     }),
@@ -327,10 +331,12 @@ function MenuPage({ ctx }: { ctx: Ctx }) {
           </div>
           <div>
             <label htmlFor="diet" className="type-small mb-2 block">{t("dietary")}</label>
-            <select id="diet" value={diet} onChange={(e) => setDiet(e.target.value as DietTag | "all")}
+            <select id="diet" value={diet}
+              onChange={(e) => setDiet(e.target.value as DietTag | "all" | "noNuts")}
               className="min-h-11 rounded-[2px] border border-black/30 bg-transparent px-3 text-sm">
               <option value="all">{t("dietaryAll")}</option>
-              {DIET_TAGS.filter((d) => d !== "spicy").map((d) => (
+              <option value="noNuts">{t("noNuts")}</option>
+              {DIET_FILTERS.map((d) => (
                 <option key={d} value={d}>{t(d as TKey)}</option>
               ))}
             </select>
@@ -390,10 +396,28 @@ function Dish({ ctx, item }: { ctx: Ctx; item: MenuItem }) {
           <h3 className="min-w-0 text-base font-normal">
             {name} <DietBadges ctx={ctx} tags={item.tags} />
           </h3>
-          <span className="shrink-0 text-sm tabular-nums">{formatQAR(item.price)}</span>
+          <span className="shrink-0 text-sm tabular-nums">
+            {item.options.length > 0 && (
+              <span className="type-small" style={{ color: "var(--charcoal)" }}>{t("from")} </span>
+            )}
+            {formatQAR(item.price)}
+          </span>
         </div>
         {desc && <p className="mt-1 type-small" style={{ color: "var(--charcoal)" }}>{desc}</p>}
-        {!item.available && <p className="mt-2 type-eyebrow">{t("unavailable")}</p>}
+        {/* Sweet shops price by portion, so every option is listed rather than hidden. */}
+        {item.options.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {item.options.map((o) => (
+              <li key={o.labelEn} className="type-small tabular-nums">
+                {pick(locale, o.labelEn, o.labelAr)} · {formatQAR(o.price)}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-2 flex flex-wrap gap-x-4">
+          {item.preOrder && <p className="type-eyebrow" title={t("preOrderNote")}>{t("preOrder")}</p>}
+          {!item.available && <p className="type-eyebrow">{t("unavailable")}</p>}
+        </div>
       </div>
     </li>
   );

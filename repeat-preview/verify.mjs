@@ -30,22 +30,31 @@ await p.getByRole("link", { name: "Menu", exact: true }).first().click();
 await p.waitForTimeout(600);
 info.menuH1 = await p.locator("h1").first().innerText();
 info.sectionHeadings = await p.locator("main section[id^='sec-'] h2").allInnerTexts();
-info.dishes = await p.locator("main section[id^='sec-'] li").count();
+info.dishes = await p.locator("main section[id^='sec-'] > ul > li").count();
 info.unavailable = await p.getByText("Unavailable today").count();
 await p.screenshot({ path: `${out}/m02-menu.png` });
 
 // Dietary filter
+await p.selectOption("#diet", "noNuts");
+await p.waitForTimeout(400);
+info.itemsWithoutNuts = await p.locator("main section[id^='sec-'] > ul > li").count();
+info.nutBadgesShown = await p.locator("main section[id^='sec-'] li .diet-badge").filter({ hasText: /^N$/ }).count();
 await p.selectOption("#diet", "vegan");
 await p.waitForTimeout(400);
-info.dishesVeganOnly = await p.locator("main section[id^='sec-'] li").count();
+info.itemsVegan = await p.locator("main section[id^='sec-'] > ul > li").count();
 await p.selectOption("#diet", "all");
 // Search
-await p.fill("#q", "Dish 05");
+await p.fill("#q", "Item 05");
 await p.waitForTimeout(400);
-info.dishesSearch = await p.locator("main section[id^='sec-'] li").count();
+info.dishesSearch = await p.locator("main section[id^='sec-'] > ul > li").count();
 await p.fill("#q", "zzzz");
 await p.waitForTimeout(400);
-info.noResultsShown = await p.getByText("No dishes match.").isVisible();
+info.noResultsShown = await p.getByText("No items match.").isVisible();
+await p.fill("#q", "");
+await p.waitForTimeout(300);
+info.portionPrices = await p.locator("main section[id^='sec-'] li li").count();
+info.preOrderMarks = await p.getByText("Pre-order", { exact: true }).count();
+info.fromLabels = await p.getByText("From", { exact: true }).count();
 await p.fill("#q", "");
 await p.waitForTimeout(300);
 await p.screenshot({ path: `${out}/m03-menu-filtered.png` });
