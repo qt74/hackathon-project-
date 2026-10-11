@@ -1,0 +1,65 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* repeat — strictly monochrome. Tokens only; components never hardcode hex. */
+:root {
+  --black: #000000;
+  --white: #ffffff;
+  --soft-white: #f8f8f6;
+  --charcoal: #262626;
+  --gray: #8a8a8a;
+  --font-body: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+}
+[dir="rtl"] {
+  --font-body: "IBM Plex Sans Arabic", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--white);
+    color: var(--black);
+    font-family: var(--font-body);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  h1, h2, h3 { line-height: 1.04; letter-spacing: -0.035em; font-weight: 500; }
+  [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { letter-spacing: 0; line-height: 1.28; }
+  :focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+  ::selection { background: var(--black); color: var(--white); }
+}
+
+@layer components {
+  .container-x { width: 100%; margin-inline: auto; max-width: 90rem; padding-inline: 1.25rem; }
+  @media (min-width: 768px) { .container-x { padding-inline: 2.5rem; } }
+  .section-y { padding-block: 4rem; }
+  @media (min-width: 768px) { .section-y { padding-block: 7.5rem; } }
+
+  .type-display { font-size: clamp(2.5rem, 8.5vw, 6.5rem); line-height: 0.95; letter-spacing: -0.045em; font-weight: 500; }
+  .type-h1 { font-size: clamp(2rem, 5.5vw, 3.75rem); line-height: 1; letter-spacing: -0.04em; font-weight: 500; }
+  .type-h2 { font-size: clamp(1.375rem, 3vw, 2rem); line-height: 1.1; letter-spacing: -0.03em; font-weight: 500; }
+  .type-eyebrow { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.16em; font-weight: 500; }
+  .type-small { font-size: 0.8125rem; line-height: 1.45; }
+
+  /* Un-approved copy is always visibly marked as such. */
+  .pending-block {
+    border: 1px dashed var(--gray);
+    background: var(--soft-white);
+    color: var(--charcoal);
+    padding: 1.25rem;
+    font-size: 0.875rem;
+  }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
