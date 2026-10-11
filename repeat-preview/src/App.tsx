@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { logoDataUri } from "./logo";
+import { crumb, hero, tray } from "./photos";
 import { formatQAR, menu, sections, serviceModes, type DietTag, type MenuItem } from "./data";
 import { makeT, pick, type Locale, type TKey } from "./i18n";
 
@@ -23,8 +24,19 @@ function BrandLogo({ px, className = "" }: { px: number; className?: string }) {
   );
 }
 
-/** No real food photography exists yet, so this is an explicit stand-in, never a fake photo. */
-function SampleImage({ tone, label, ratio = "4/3" }: { tone: number; label: string; ratio?: string }) {
+/** Shows real photography when the item has it; otherwise an explicitly labelled grey
+ *  stand-in. Never a stock photo standing in for a product that has none. */
+function SampleImage({ tone, label, ratio = "4/3", photo, alt, eager }: {
+  tone: number; label: string; ratio?: string; photo?: string | null; alt?: string; eager?: boolean;
+}) {
+  if (photo) {
+    return (
+      <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: ratio }}>
+        <img src={photo} alt={alt ?? ""} loading={eager ? "eager" : "lazy"} decoding="async"
+          className="h-full w-full object-cover" />
+      </div>
+    );
+  }
   const g = Math.round(tone * 255);
   return (
     <div className="relative w-full overflow-hidden" style={{ aspectRatio: ratio, backgroundColor: `rgb(${g},${g},${g - 2})` }}
@@ -253,6 +265,11 @@ function Home({ ctx }: { ctx: Ctx }) {
         </div>
       </section>
 
+      <div className="bg-black">
+        <img src={hero} alt="" loading="eager" decoding="async"
+          className="w-full object-cover" style={{ aspectRatio: "3/2", maxHeight: "70vh" }} />
+      </div>
+
       <section className="container-x section-y border-t border-black/10" aria-labelledby="intro">
         <h2 id="intro" className="sr-only">{t("pageAbout")}</h2>
         <Pillars ctx={ctx} />
@@ -281,7 +298,8 @@ function Home({ ctx }: { ctx: Ctx }) {
         <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-3">
           {signatures.map((m) => (
             <article key={m.id}>
-              <SampleImage tone={m.tone} label={t("sampleImage")} />
+              <SampleImage tone={m.tone} label={t("sampleImage")} photo={m.photo}
+                alt={m.photo ? pick(locale, m.nameEn, m.nameAr) : undefined} />
               <div className="mt-3 flex items-baseline justify-between gap-3">
                 <h3 className="min-w-0 text-sm font-normal">{pick(locale, m.nameEn, m.nameAr)}</h3>
                 {/* Items priced by portion show "from", so the lowest option is never
@@ -417,7 +435,8 @@ function Dish({ ctx, item }: { ctx: Ctx; item: MenuItem }) {
   return (
     <li className={`flex gap-4 py-5 ${item.available ? "" : "opacity-55"}`}>
       <div className="w-20 shrink-0 sm:w-28">
-        <SampleImage tone={item.tone} label="" ratio="1/1" />
+        <SampleImage tone={item.tone} label="" ratio="1/1" photo={item.photo}
+          alt={item.photo ? name : undefined} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-4">
@@ -477,6 +496,16 @@ function ContentPage({ ctx, pageKey }: { ctx: Ctx; pageKey: PageKey }) {
               <p className="type-h2">{t("aboutLead")}</p>
               <p className="mt-4" style={{ color: "var(--charcoal)" }}>{t("aboutBody")}</p>
               <div className="mt-10"><Pillars ctx={ctx} /></div>
+              <div className="mt-12 grid gap-4 sm:grid-cols-2">
+                <div className="overflow-hidden bg-black">
+                  <img src={tray} alt="" loading="lazy" decoding="async"
+                    className="w-full object-cover" style={{ aspectRatio: "4/3" }} />
+                </div>
+                <div className="overflow-hidden bg-black">
+                  <img src={crumb} alt="" loading="lazy" decoding="async"
+                    className="w-full object-cover" style={{ aspectRatio: "4/3" }} />
+                </div>
+              </div>
             </>
           )}
           {/* Instagram is the only verified channel. No phone, email or WhatsApp is shown. */}

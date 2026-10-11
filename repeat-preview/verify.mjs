@@ -22,7 +22,18 @@ info.overflow390 = await ov();
 info.heroLead = await p.getByText("repeat is a local Qatari brand.").first().isVisible();
 info.heroBody = await p.getByText("Everything is freshly made at home, with high-quality ingredients.").first().isVisible();
 info.pillars = await p.getByText(/Local Qatari brand|Freshly made at home|High-quality ingredients/).count();
+await p.evaluate(async () => {
+  window.scrollTo(0, document.body.scrollHeight);
+  await new Promise((r) => setTimeout(r, 400));
+  window.scrollTo(0, 0);
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+});
+await p.waitForTimeout(400);
 info.pendingOnHome = await p.locator(".pending-block").count();
+info.photosLoaded = await p.evaluate(() => [...document.images].filter(i => i.naturalWidth > 0).length);
+info.photosNotLoaded = await p.evaluate(() => [...document.images].filter(i => i.naturalWidth === 0).length);
+info.photosOnHome = await p.locator('img[src^="data:image/webp"]').count();
+info.brokenImages = await p.evaluate(() => [...document.images].filter(i => i.complete && i.naturalWidth === 0).length);
 await p.screenshot({ path: `${out}/m01-home-en.png`, fullPage: true });
 
 await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(300);
@@ -37,6 +48,8 @@ info.menuH1 = await p.locator("h1").first().innerText();
 info.sectionHeadings = await p.locator("main section[id^='sec-'] h2").allInnerTexts();
 info.dishes = await p.locator("main section[id^='sec-'] > ul > li").count();
 info.unavailable = await p.getByText("Unavailable today").count();
+info.photosOnMenu = await p.locator('main img[src^="data:image/webp"]').count();
+info.brokenOnMenu = await p.evaluate(() => [...document.images].filter(i => i.complete && i.naturalWidth === 0).length);
 await p.screenshot({ path: `${out}/m02-menu.png` });
 
 // Dietary filter

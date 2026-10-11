@@ -8,6 +8,8 @@
 
 /** Allergen/dietary tags that actually matter for desserts. No "spicy"; nearly all sweets
  *  are vegetarian, so that tag carries no signal and is omitted. */
+import { b1, b2, b3, b4 } from "./photos";
+
 export type DietTag = "containsNuts" | "glutenFree" | "vegan" | "dairyFree" | "eggFree";
 
 export interface PriceOption {
@@ -31,6 +33,8 @@ export interface MenuItem {
   available: boolean;
   /** Needs ordering ahead (custom cakes, large boxes). */
   preOrder: boolean;
+  /** Real product photography where it exists; null falls back to a labelled placeholder. */
+  photo: string | null;
   tone: number;
 }
 export interface Section {
@@ -61,7 +65,7 @@ const item = (
   sectionSlug: string,
   options: PriceOption[] | number,
   tags: DietTag[],
-  o: { featured?: boolean; available?: boolean; preOrder?: boolean; arName?: boolean; arDesc?: boolean } = {},
+  o: { featured?: boolean; available?: boolean; preOrder?: boolean; arName?: boolean; arDesc?: boolean; photo?: string } = {},
 ): MenuItem => {
   n += 1;
   const label = String(n).padStart(2, "0");
@@ -80,21 +84,24 @@ const item = (
     featured: o.featured ?? false,
     available: o.available ?? true,
     preOrder: o.preOrder ?? false,
+    photo: o.photo ?? null,
     tone: 0.3 + ((n * 37) % 60) / 100,
   };
 };
 
 export const menu: MenuItem[] = [
-  item("cakes", slice(32, 210), ["containsNuts"], { featured: true }),
+  item("cakes", slice(32, 210), ["containsNuts"]),
   item("cakes", slice(28, 185), ["glutenFree"]),
   item("cakes", slice(30, 195), ["vegan", "dairyFree", "eggFree"], { preOrder: true }),
   item("cakes", 240, [], { preOrder: true, arName: false }),
-  item("cookies", box(45, 85), ["containsNuts"], { featured: true }),
-  item("cookies", box(42, 78), ["glutenFree", "dairyFree"]),
-  item("cookies", 18, [], { available: false }),
+  // The brownie photography the owner supplied sits on these items.
+  item("cookies", box(45, 85), ["containsNuts"], { featured: true, photo: b1 }),
+  item("cookies", box(42, 78), ["containsNuts"], { featured: true, photo: b2 }),
+  item("cookies", slice(26, 150), ["containsNuts"], { featured: true, photo: b4 }),
+  item("cookies", 18, [], { available: false, photo: b3 }),
   item("pastries", 22, ["containsNuts"], { arDesc: false }),
   item("pastries", 26, ["eggFree"]),
-  item("gifting", box(95, 170), ["containsNuts"], { featured: true, preOrder: true }),
+  item("gifting", box(95, 170), ["containsNuts"], { preOrder: true }),
   item("gifting", 150, ["vegan", "dairyFree", "eggFree"], { preOrder: true }),
   item("drinks", 18, ["vegan", "dairyFree"]),
   item("drinks", 22, [], {}),
