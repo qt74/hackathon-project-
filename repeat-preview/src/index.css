@@ -63,3 +63,15 @@
     scroll-behavior: auto !important;
   }
 }
+
+@layer components {
+  .section-anchor { scroll-margin-top: 7.5rem; }
+  .diet-badge {
+    display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem;
+    border: 1px solid var(--gray); border-radius: 999px; padding-inline: 0.25rem;
+    font-size: 0.5625rem; letter-spacing: 0.04em; line-height: 1; color: var(--charcoal);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}

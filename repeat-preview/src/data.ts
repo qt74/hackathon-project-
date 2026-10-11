@@ -1,98 +1,83 @@
 /**
- * Sample catalogue — mirrors the seeded rows in the real Postgres schema, including its
- * deliberate edge cases: an out-of-stock item, an item with no Arabic name (to exercise the
- * English fallback), and a variant with zero stock.
+ * PLACEHOLDER MENU DATA.
  *
- * Every row is sample data. Nothing here is a real repeat product, price or stock level.
+ * repeat's real menu has not been supplied. Every section name, dish, price and dietary
+ * tag below exists only to show structure and layout. Nothing here is a real repeat dish
+ * or price, and the preview banner says so on every screen.
  */
-export interface Variant {
+export type DietTag = "vegetarian" | "vegan" | "glutenFree" | "containsNuts" | "spicy";
+
+export interface MenuItem {
   id: string;
-  optionNameEn: string;
-  optionNameAr: string;
-  valueEn: string;
-  valueAr: string;
-  stock: number;
-}
-export interface Product {
-  id: string;
-  slug: string;
   nameEn: string;
   nameAr: string | null;
   descEn: string | null;
   descAr: string | null;
   price: number;
-  categorySlug: string;
+  sectionSlug: string;
+  tags: DietTag[];
   featured: boolean;
-  stock: number;
-  variants: Variant[];
+  available: boolean;
   tone: number;
-  createdAt: number;
 }
-export interface Category {
+export interface Section {
   slug: string;
   nameEn: string;
   nameAr: string;
 }
 
-export const categories: Category[] = [
-  { slug: "sample-category-a", nameEn: "Sample Category A", nameAr: "فئة تجريبية أ" },
-  { slug: "sample-category-b", nameEn: "Sample Category B", nameAr: "فئة تجريبية ب" },
+export const sections: Section[] = [
+  { slug: "breakfast", nameEn: "Breakfast", nameAr: "الفطور" },
+  { slug: "mains", nameEn: "Mains", nameAr: "الأطباق الرئيسية" },
+  { slug: "sides", nameEn: "Sides", nameAr: "المقبلات" },
+  { slug: "sweets", nameEn: "Sweets", nameAr: "الحلويات" },
+  { slug: "drinks", nameEn: "Drinks", nameAr: "المشروبات" },
 ];
 
-const sizes = (p: string, s: [string, string, number][]): Variant[] =>
-  s.map(([v, ar, stock], i) => ({
-    id: `${p}-v${i}`,
-    optionNameEn: "Size",
-    optionNameAr: "المقاس",
-    valueEn: v,
-    valueAr: ar,
-    stock,
-  }));
+let n = 0;
+const item = (
+  sectionSlug: string,
+  price: number,
+  tags: DietTag[],
+  opts: { featured?: boolean; available?: boolean; arName?: boolean; arDesc?: boolean } = {},
+): MenuItem => {
+  n += 1;
+  const label = String(n).padStart(2, "0");
+  return {
+    id: `i${label}`,
+    nameEn: `Sample Dish ${label}`,
+    // One item deliberately has no Arabic name, to prove the English fallback works.
+    nameAr: opts.arName === false ? null : `طبق تجريبي ${label}`,
+    descEn: "Placeholder description. Replace with the real dish description.",
+    descAr: opts.arDesc === false ? null : "وصف تجريبي. يُستبدل بوصف الطبق الحقيقي.",
+    price,
+    sectionSlug,
+    tags,
+    featured: opts.featured ?? false,
+    available: opts.available ?? true,
+    tone: 0.3 + ((n * 37) % 60) / 100,
+  };
+};
 
-export const products: Product[] = [
-  {
-    id: "p1", slug: "sample-item-01", nameEn: "Sample Item 01", nameAr: "منتج تجريبي ٠١",
-    descEn: "Placeholder description for a sample item.", descAr: "وصف تجريبي لمنتج للعرض فقط.",
-    price: 100, categorySlug: "sample-category-a", featured: true, stock: 8, tone: 0.90,
-    variants: sizes("p1", [["S", "S", 3], ["M", "M", 0], ["L", "L", 5]]), createdAt: 6,
-  },
-  {
-    id: "p2", slug: "sample-item-02", nameEn: "Sample Item 02", nameAr: "منتج تجريبي ٠٢",
-    descEn: "Placeholder description for a sample item.", descAr: null,
-    price: 140, categorySlug: "sample-category-a", featured: true, stock: 10, tone: 0.82,
-    variants: [], createdAt: 5,
-  },
-  {
-    // No Arabic name on purpose: the Arabic storefront must fall back to English, not blank.
-    id: "p3", slug: "sample-item-03", nameEn: "Sample Item 03", nameAr: null,
-    descEn: "Placeholder description for a sample item.", descAr: null,
-    price: 180, categorySlug: "sample-category-a", featured: true, stock: 0, tone: 0.70,
-    variants: [], createdAt: 4,
-  },
-  {
-    id: "p4", slug: "sample-item-04", nameEn: "Sample Item 04", nameAr: "منتج تجريبي ٠٤",
-    descEn: "Placeholder description for a sample item.", descAr: "وصف تجريبي لمنتج للعرض فقط.",
-    price: 220, categorySlug: "sample-category-b", featured: false, stock: 10, tone: 0.60,
-    variants: sizes("p4", [["One size", "مقاس واحد", 10]]), createdAt: 3,
-  },
-  {
-    id: "p5", slug: "sample-item-05", nameEn: "Sample Item 05", nameAr: "منتج تجريبي ٠٥",
-    descEn: "Placeholder description for a sample item.", descAr: "وصف تجريبي لمنتج للعرض فقط.",
-    price: 260, categorySlug: "sample-category-b", featured: false, stock: 4, tone: 0.48,
-    variants: [], createdAt: 2,
-  },
-  {
-    id: "p6", slug: "sample-item-06", nameEn: "Sample Item 06", nameAr: "منتج تجريبي ٠٦",
-    descEn: "Placeholder description for a sample item.", descAr: "وصف تجريبي لمنتج للعرض فقط.",
-    price: 320, categorySlug: "sample-category-b", featured: false, stock: 10, tone: 0.33,
-    variants: [], createdAt: 1,
-  },
+export const menu: MenuItem[] = [
+  item("breakfast", 28, ["vegetarian"], { featured: true }),
+  item("breakfast", 34, ["vegetarian", "containsNuts"]),
+  item("breakfast", 26, ["vegan", "glutenFree"]),
+  item("mains", 58, [], { featured: true }),
+  item("mains", 64, ["spicy"]),
+  item("mains", 72, ["glutenFree"], { arName: false }),
+  item("mains", 48, ["vegetarian"], { available: false }),
+  item("sides", 18, ["vegan"]),
+  item("sides", 22, ["vegetarian", "containsNuts"], { arDesc: false }),
+  item("sweets", 32, ["vegetarian", "containsNuts"], { featured: true }),
+  item("sweets", 28, ["vegan", "glutenFree"]),
+  item("drinks", 16, ["vegan", "glutenFree"]),
+  item("drinks", 20, ["vegetarian"]),
 ];
 
-export function stockFor(p: Product, v?: Variant | null) {
-  const qty = v ? v.stock : p.variants.length ? p.variants.reduce((s, x) => s + x.stock, 0) : p.stock;
-  return { qty, available: qty > 0, max: Math.max(0, qty) };
-}
+/** How customers get the food. Details are pending — none are invented here. */
+export const serviceModes = ["delivery", "pickup", "dineIn", "catering"] as const;
+export type ServiceMode = (typeof serviceModes)[number];
 
-export const formatQAR = (n: number) =>
-  new Intl.NumberFormat("en-QA", { style: "currency", currency: "QAR", maximumFractionDigits: 0 }).format(n);
+export const formatQAR = (v: number) =>
+  new Intl.NumberFormat("en-QA", { style: "currency", currency: "QAR", maximumFractionDigits: 0 }).format(v);

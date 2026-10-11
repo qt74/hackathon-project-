@@ -1,0 +1,68 @@
+import pw from "/opt/node-tools/node_modules/playwright/index.js";
+const { chromium } = pw;
+const file = "file://" + process.argv[2];
+const out = process.argv[3];
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" }).catch(() => chromium.launch());
+const errors = [];
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const p = await ctx.newPage();
+p.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+p.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text()));
+await p.goto(file, { waitUntil: "networkidle" });
+await p.waitForTimeout(600);
+
+const ov = () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const info = {};
+info.title = await p.title();
+info.h1count = await p.locator("h1").count();
+info.heroAlt = await p.locator("h1 img").getAttribute("alt");
+info.serviceModes = await p.locator("section:has(h2) li h3").count();
+info.overflow390 = await ov();
+await p.screenshot({ path: `${out}/m01-home-en.png` });
+
+await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(300);
+info.overflow320 = await ov();
+await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
+
+// Menu page
+await p.getByRole("button", { name: /Open menu/i }).click();
+await p.getByRole("link", { name: "Menu", exact: true }).first().click();
+await p.waitForTimeout(600);
+info.menuH1 = await p.locator("h1").first().innerText();
+info.sectionHeadings = await p.locator("main section[id^='sec-'] h2").allInnerTexts();
+info.dishes = await p.locator("main section[id^='sec-'] li").count();
+info.unavailable = await p.getByText("Unavailable today").count();
+await p.screenshot({ path: `${out}/m02-menu.png` });
+
+// Dietary filter
+await p.selectOption("#diet", "vegan");
+await p.waitForTimeout(400);
+info.dishesVeganOnly = await p.locator("main section[id^='sec-'] li").count();
+await p.selectOption("#diet", "all");
+// Search
+await p.fill("#q", "Dish 05");
+await p.waitForTimeout(400);
+info.dishesSearch = await p.locator("main section[id^='sec-'] li").count();
+await p.fill("#q", "zzzz");
+await p.waitForTimeout(400);
+info.noResultsShown = await p.getByText("No dishes match.").isVisible();
+await p.fill("#q", "");
+await p.waitForTimeout(300);
+await p.screenshot({ path: `${out}/m03-menu-filtered.png` });
+
+// Arabic
+await p.getByRole("button", { name: /Switch to Arabic/i }).click();
+await p.waitForTimeout(600);
+info.dir = await p.evaluate(() => document.documentElement.dir);
+info.overflowAr = await ov();
+info.arSections = await p.locator("main section[id^='sec-'] h2").allInnerTexts();
+await p.screenshot({ path: `${out}/m04-menu-ar.png` });
+
+const p2 = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await p2.goto(file, { waitUntil: "networkidle" });
+await p2.waitForTimeout(600);
+await p2.screenshot({ path: `${out}/m05-desktop.png` });
+
+console.log(JSON.stringify(info, null, 2));
+console.log("ERRORS:", errors.length ? errors : "none");
+await b.close();

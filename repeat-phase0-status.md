@@ -162,3 +162,61 @@ pages that sit on it are missing. Nothing here should be read as a completed sto
 ### Next step
 Add Lovable credits. The immediate queue is: (1) swap in the real logo (message and asset ready), (2) build the page
 routes so the storefront actually renders, (3) admin dashboard with role-based access, (4) checkout and orders.
+
+---
+
+## 8. SCOPE CHANGE — 2026-10-11: repeat is a food business
+
+The owner clarified that **repeat is a food business and the site is a menu**. The logo reads as the
+pun it is: **rep | eat**.
+
+Two decisions were taken:
+- **Browse only.** No cart, no checkout, no payment, no online ordering, no order records.
+- **Four service modes**, presented as information rather than transactional flows:
+  delivery, pickup/collection, dine-in (QR table menu), and catering/pre-order.
+
+### What this cancels
+These earlier blockers and decisions are now **moot**:
+- **The Qatar payment provider problem disappears entirely.** No gateway, no merchant credentials,
+  no PCI considerations, no Stripe-in-Qatar question. This was the single largest launch risk.
+- Delivery *fees* and zones are no longer checkout logic — just information to display.
+- Returns, refunds, exchanges and cancellation policies no longer apply in a commerce sense.
+- Order status workflow, order management, customer records and inventory tracking are all dropped.
+- Clothing-style variants (S/M/L) and stock quantities are the wrong model and are gone.
+
+### What this adds
+- **Menu sections and dishes** replace categories and products.
+- **Dietary tags and an allergen key** — vegetarian, vegan, gluten-free, contains-nuts, spicy.
+  Treated as a safety matter: nothing is ever asserted about a dish unless the owner confirms it.
+- **Sticky section navigation** — the main way to move through a long menu on a phone.
+- **Dine-in QR** makes mobile load speed and one-handed use the top priorities.
+
+### Design note
+Strict black-and-white is an unusual choice for food, because appetite appeal is the strongest
+conversion lever a food site has. The approach taken keeps the **UI monochrome and lets the food
+photography be the only colour on the page** — faithful to the brand direction while letting the
+food sell itself. Flagged for the owner; easy to loosen if they prefer.
+
+### Effect on work already done
+- **Preview artifact: rebuilt** as a bilingual menu and re-verified. This is current.
+- **Lovable project: now partly wrong.** The Postgres schema models products, variants and stock;
+  the hand-written routes include product detail, cart and checkout. The schema needs replacing
+  with sections/dishes/dietary tags, and the commerce routes need deleting. The design system,
+  i18n layer, RTL handling, logo component and page chrome all still apply unchanged.
+
+### Revised list of what is still needed from the owner
+1. **The real menu** — sections, dish names, descriptions, prices in QAR, in English and Arabic.
+2. **Dish photography** (or a decision to launch without it).
+3. **Dietary and allergen data**, confirmed per dish. Nothing will be asserted without it.
+4. **Location and opening hours** for the Visit page.
+5. **Service details** — delivery areas and any fees, pickup address, catering lead time.
+6. **Contact details** — business phone, email, WhatsApp Business number.
+7. **Brand story** for the About page.
+8. **Privacy and Terms** wording, if analytics or cookies will be used.
+9. **Logo master** — the supplied file is a screenshot; a vector or high-resolution transparent
+   original is still worth having.
+10. Production domain and deployment approval.
+
+**No longer needed:** payment provider, merchant credentials, supported payment methods, cash on
+delivery, refund handling, test-payment approval, returns and cancellation policies, order status
+workflow.
