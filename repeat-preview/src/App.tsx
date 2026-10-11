@@ -220,6 +220,20 @@ function DietBadges({ ctx, tags }: { ctx: Ctx; tags: DietTag[] }) {
 }
 
 /* --------------------------------------------------------------- pages -- */
+function Pillars({ ctx }: { ctx: Ctx }) {
+  const { t } = ctx;
+  const pillars: TKey[] = ["pillarLocal", "pillarFresh", "pillarQuality"];
+  return (
+    <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-3">
+      {pillars.map((k) => (
+        <li key={k} className="border-t border-black pt-4">
+          <h3 className="type-eyebrow">{t(k)}</h3>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Home({ ctx }: { ctx: Ctx }) {
   const { t, go, locale } = ctx;
   const signatures = menu.filter((m) => m.featured);
@@ -232,10 +246,16 @@ function Home({ ctx }: { ctx: Ctx }) {
               has to be invented to fill the slot. */}
           <h1 className="m-0"><BrandLogo px={200} className="md:!h-[280px] md:!w-[280px]" /></h1>
           <div className="max-w-sm">
-            <div className="pending-block">{t("heroPending")}</div>
-            <div className="mt-6"><Btn onClick={() => go({ n: "menu" })}>{t("viewMenu")}</Btn></div>
+            <p className="type-h2">{t("aboutLead")}</p>
+            <p className="mt-4" style={{ color: "var(--charcoal)" }}>{t("aboutBody")}</p>
+            <div className="mt-8"><Btn onClick={() => go({ n: "menu" })}>{t("viewMenu")}</Btn></div>
           </div>
         </div>
+      </section>
+
+      <section className="container-x section-y border-t border-black/10" aria-labelledby="intro">
+        <h2 id="intro" className="sr-only">{t("pageAbout")}</h2>
+        <Pillars ctx={ctx} />
       </section>
 
       {/* Four service modes. Each says its details are pending rather than inventing them. */}
@@ -263,7 +283,14 @@ function Home({ ctx }: { ctx: Ctx }) {
               <SampleImage tone={m.tone} label={t("sampleImage")} />
               <div className="mt-3 flex items-baseline justify-between gap-3">
                 <h3 className="min-w-0 text-sm font-normal">{pick(locale, m.nameEn, m.nameAr)}</h3>
-                <span className="shrink-0 text-sm tabular-nums">{formatQAR(m.price)}</span>
+                {/* Items priced by portion show "from", so the lowest option is never
+                    mistaken for the only price. */}
+                <span className="shrink-0 text-sm tabular-nums">
+                  {m.options.length > 0 && (
+                    <span className="type-small" style={{ color: "var(--charcoal)" }}>{t("from")} </span>
+                  )}
+                  {formatQAR(m.price)}
+                </span>
               </div>
             </article>
           ))}
@@ -424,7 +451,7 @@ function Dish({ ctx, item }: { ctx: Ctx; item: MenuItem }) {
 }
 
 const PAGES: Record<PageKey, { title: TKey; sections: TKey[] }> = {
-  about: { title: "pageAbout", sections: ["ourStory"] },
+  about: { title: "pageAbout", sections: [] },
   visit: { title: "pageVisit", sections: ["location", "hours"] },
   privacy: { title: "pagePrivacy", sections: ["privacyCollect", "privacyUse"] },
   terms: { title: "pageTerms", sections: ["termsUse"] },
@@ -444,6 +471,13 @@ function ContentPage({ ctx, pageKey }: { ctx: Ctx; pageKey: PageKey }) {
               <Pending ctx={ctx} />
             </section>
           ))}
+          {pageKey === "about" && (
+            <>
+              <p className="type-h2">{t("aboutLead")}</p>
+              <p className="mt-4" style={{ color: "var(--charcoal)" }}>{t("aboutBody")}</p>
+              <div className="mt-10"><Pillars ctx={ctx} /></div>
+            </>
+          )}
           {/* Instagram is the only verified channel. No phone, email or WhatsApp is shown. */}
           {pageKey === "visit" && (
             <section aria-labelledby="ig">

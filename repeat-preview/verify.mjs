@@ -18,7 +18,11 @@ info.h1count = await p.locator("h1").count();
 info.heroAlt = await p.locator("h1 img").getAttribute("alt");
 info.serviceModes = await p.locator("section:has(h2) li h3").count();
 info.overflow390 = await ov();
-await p.screenshot({ path: `${out}/m01-home-en.png` });
+info.heroLead = await p.getByText("repeat is a local Qatari brand.").first().isVisible();
+info.heroBody = await p.getByText("Everything is freshly made at home, with high-quality ingredients.").first().isVisible();
+info.pillars = await p.getByText(/Local Qatari brand|Freshly made at home|High-quality ingredients/).count();
+info.pendingOnHome = await p.locator(".pending-block").count();
+await p.screenshot({ path: `${out}/m01-home-en.png`, fullPage: true });
 
 await p.setViewportSize({ width: 320, height: 800 }); await p.waitForTimeout(300);
 info.overflow320 = await ov();

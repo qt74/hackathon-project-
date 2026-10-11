@@ -11,7 +11,11 @@ export const en = {
   placeholderNote:
     "The sections, items and prices below are placeholders, shown to demonstrate layout. They will be replaced with repeat's real menu.",
 
-  heroPending: "Headline pending approval — no slogan has been invented.",
+  aboutLead: "repeat is a local Qatari brand.",
+  aboutBody: "Everything is freshly made at home, with high-quality ingredients.",
+  pillarLocal: "Local Qatari brand",
+  pillarFresh: "Freshly made at home",
+  pillarQuality: "High-quality ingredients",
   viewMenu: "View menu",
   sampleImage: "Sample image",
 
@@ -58,7 +62,11 @@ export const ar: Record<keyof typeof en, string> = {
   placeholderNote:
     "الأقسام والأصناف والأسعار أدناه تجريبية، لعرض التصميم فقط. سيتم استبدالها بقائمة repeat الحقيقية.",
 
-  heroPending: "العنوان قيد الاعتماد — لم يتم ابتكار أي شعار.",
+  aboutLead: "repeat علامة تجارية قطرية محلية.",
+  aboutBody: "نحضّر جميع أصنافنا طازجة في المنزل، بمكونات عالية الجودة.",
+  pillarLocal: "علامة قطرية محلية",
+  pillarFresh: "تُحضَّر طازجة في المنزل",
+  pillarQuality: "مكونات عالية الجودة",
   viewMenu: "تصفح القائمة",
   sampleImage: "صورة تجريبية",
 
