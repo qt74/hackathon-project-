@@ -35,7 +35,7 @@ Consequently the UX decisions in this build come from general e-commerce best pr
 observing either site. If you want BLNDR studied as a usability benchmark, either add `blndr.qa` and `instagram.com` to the
 environment's allowed domains, or paste screenshots / describe what you like about it.
 
-## 3. Logo — BLOCKING for the "original logo" requirement
+## 3. Logo — SUPPLIED (see section 7 for current state)
 
 **No logo file was supplied.** The uploads directory for this session is empty; nothing was attached to the conversation.
 
@@ -101,3 +101,64 @@ accessibility, and a tested status report.
 
 **Nothing here is a completion claim.** Each phase will be reported against what was actually implemented and actually
 tested, with pending integrations named separately.
+
+---
+
+## 7. Build status update — 2026-10-11, later
+
+### Logo: received and prepared, not yet wired in
+The owner supplied the logo. It is the lowercase wordmark **"rep" stacked over "eat" in black inside an
+off-white circular badge**.
+
+What was supplied was a **1017x962 JPEG screenshot** (EXIF `description=Screenshot`), with the badge sitting on dark
+screenshot chrome — not an original master file.
+
+What I did, and deliberately did not do:
+- **Did not** recreate, redraw, vectorise, recolour or restyle the mark. That would breach the "preserve the original
+  logo exactly" rule.
+- **Did** remove only the dark screenshot backdrop. The circular badge was measured at 849x850px (a true circle) and
+  cropped out, with a circular alpha mask applied 2px inside the edge to drop the dark fringe. **Every pixel inside the
+  circle is untouched.**
+- Produced `repeat-logo.png` (849x850, transparent outside the circle), a 512px version, a 180px apple-touch-icon, and a
+  64px favicon composited onto the badge's own off-white so it stays visible on dark browser tabs.
+- Kept the untouched original as `repeat-logo-ORIGINAL-as-supplied.jpg`.
+- All files are in `repeat-brand-assets/`.
+
+Verified by rendering on white and on black: the mark reads correctly on both. On white backgrounds the off-white disc
+edge is nearly invisible and the wordmark carries on its own — that is expected, not a defect.
+
+**Still worth supplying:** the original vector (SVG/AI/EPS) or a high-resolution transparent PNG master. The current
+asset is a JPEG screenshot, so it carries JPEG compression artefacts around the black letterforms and cannot be scaled
+up cleanly. Good enough for header, favicon and social; not ideal for print or very large display.
+
+**Also please confirm:** is the off-white circle part of the official logo, or just the Instagram avatar container with
+the true logo being the wordmark alone? This changes how the header should render it.
+
+### Lovable build: PARTIAL — stopped by credit exhaustion
+The workspace ran out of Lovable credits. The logo swap message was composed and the asset uploaded successfully,
+but the message **could not be sent**. No further build work is possible until credits are added at
+https://lovable.dev/settings/billing
+
+**What was actually built and verified by reading the code:**
+- Postgres schema with all five catalogue tables. RLS enabled on every table; public roles hold `SELECT` only, gated on
+  `is_active` / `is_visible`; writes are restricted to `service_role`. No permissive policy anywhere. *(Verified)*
+- Seed data with `is_sample = true` throughout and placeholder names/prices, deliberately including edge cases: an
+  out-of-stock item, an item with a NULL Arabic name to exercise the English fallback, and a zero-stock variant.
+  Homepage content rows were inserted with NULL headlines, so no slogan is invented. *(Verified)*
+- Typed i18n layer (`src/i18n/en.ts`, `ar.ts`, `index.ts`), cart state with QAR formatting, catalogue and SEO helpers.
+- Header, mobile drawer, cart drawer, cart lines, quantity stepper and footer — using logical properties
+  (`ms-`/`me-`/`end-`), 44px touch targets, aria labels, RTL `dir` on portals, and the official Instagram link.
+- `BrandLogo` component exists as the single logo reference point, still pointing at the placeholder SVG.
+
+**What was NOT built:**
+- **The page routes do not exist.** `src/routes/` contains only `__root.tsx` and an `index.tsx` that is still Lovable's
+  blank-app placeholder. Shop, product detail, cart page, checkout, search, about, contact and all five policy pages
+  were never created. The header and footer link to routes that are not there.
+- Admin dashboard, authentication, orders, discounts, delivery fees — none of Phase 3 or Phase 4 started.
+
+**Therefore: the preview URL does not yet show a working storefront.** The foundation beneath it is real and sound; the
+pages that sit on it are missing. Nothing here should be read as a completed storefront.
+
+### Next step
+Add Lovable credits. The immediate queue is: (1) swap in the real logo (message and asset ready), (2) build the page
+routes so the storefront actually renders, (3) admin dashboard with role-based access, (4) checkout and orders.
