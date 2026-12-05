@@ -28,7 +28,13 @@ from ..models import (
     Weakness,
 )
 from ..tools import competitive
-from ..tools.analysis import business_health, improvement_funnel, metric_series, prior_learnings
+from ..tools.analysis import (
+    business_health,
+    improvement_funnel,
+    metric_series,
+    prior_learnings,
+    record_derived_metrics,
+)
 
 MAX_OPEN_TASKS_PER_AGENT = 3
 
@@ -37,6 +43,10 @@ MAX_OPEN_TASKS_PER_AGENT = 3
 # 1. Assess
 # ---------------------------------------------------------------------------
 def assess(db: Session, business: Business) -> dict:
+    # Refresh what the system can measure about itself first, so the health
+    # check reads this month's real AI cost and the current competitive score
+    # instead of reporting them as unavailable.
+    record_derived_metrics(db, business.id)
     health = business_health(db, business.id)
     scores = competitive.score_all(db, business_id=business.id, persist=False)
     funnel = improvement_funnel(db, business.id)

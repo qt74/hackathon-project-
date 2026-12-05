@@ -94,3 +94,39 @@ def test_metric_direction_detects_decline(seeded, clean_db):
     s = analysis.metric_series(clean_db, seeded.id, "revenue", days=45)
     # the seed shape drifts revenue downwards on purpose
     assert s["change_pct"] is not None
+
+
+def test_derived_metrics_report_real_ai_spend_not_unavailable(seeded, clean_db):
+    """`ai_operating_cost` is this system's own ledger, so it is never a guess."""
+    from app import budget
+
+    before = analysis.metric_snapshot(clean_db, seeded.id, ["ai_operating_cost"])
+    budget.record(
+        clean_db, business_id=seeded.id, kind="llm", provider="anthropic",
+        amount_qar=12.5, tokens_in=1000, tokens_out=500, agent_slug="ceo-brain",
+    )
+    clean_db.flush()
+
+    written = analysis.record_derived_metrics(clean_db, seeded.id)
+    keys = {w["metric_key"] for w in written}
+    assert "ai_operating_cost" in keys
+
+    after = analysis.metric_snapshot(clean_db, seeded.id, ["ai_operating_cost"])
+    assert after["ai_operating_cost"]["available"] is True
+    assert after["ai_operating_cost"]["data_quality"] == "actual"
+    assert after["ai_operating_cost"]["value"] >= 12.5
+    # and it was genuinely unavailable or lower beforehand
+    assert (before["ai_operating_cost"]["value"] or 0) < after["ai_operating_cost"]["value"]
+
+
+def test_derived_competitive_score_is_only_written_when_evidence_exists(seeded, clean_db):
+    written = analysis.record_derived_metrics(clean_db, seeded.id)
+    rows = {w["metric_key"]: w for w in written}
+    if "competitive_score" in rows:
+        snap = analysis.metric_snapshot(clean_db, seeded.id, ["competitive_score"])
+        assert snap["competitive_score"]["data_quality"] == "actual"
+        assert 0 <= snap["competitive_score"]["value"] <= 100
+    else:
+        # no evidenced observation for our own record — nothing is invented
+        snap = analysis.metric_snapshot(clean_db, seeded.id, ["competitive_score"])
+        assert snap["competitive_score"]["data_quality"] in ("unavailable", "seed_sample")

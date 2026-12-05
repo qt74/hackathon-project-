@@ -15,10 +15,19 @@ import uuid
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import Experiment, Metric, Product, Task, Weakness
+from ..models import (
+    Competitor,
+    CompetitorScore,
+    Experiment,
+    Metric,
+    Product,
+    SpendLedger,
+    Task,
+    Weakness,
+)
 
 
 def _q(v, default=0.0) -> float:
@@ -245,6 +254,79 @@ def metric_snapshot(db: Session, business_id: uuid.UUID, keys: list[str], *, day
             "available": s["available"],
         }
     return out
+
+
+# ---------------------------------------------------------------------------
+# Metrics the system can compute about itself
+# ---------------------------------------------------------------------------
+def _upsert_metric(db, business_id, key, period_start, period_end, *, grain, value,
+                   unit, source, note):
+    row = db.scalars(
+        select(Metric).where(
+            Metric.business_id == business_id,
+            Metric.metric_key == key,
+            Metric.period_start == period_start,
+            Metric.grain == grain,
+        )
+    ).first()
+    if row is None:
+        row = Metric(business_id=business_id, metric_key=key, period_start=period_start,
+                     grain=grain)
+        db.add(row)
+    row.period_end = period_end
+    row.value = value
+    row.unit = unit
+    row.data_quality = "actual"
+    row.source = source
+    row.note = note
+    db.flush()
+    return {"metric_key": key, "value": value, "unit": unit, "source": source}
+
+
+def record_derived_metrics(db: Session, business_id: uuid.UUID) -> list[dict]:
+    """Write the two metrics the system measures about itself.
+
+    Neither is a business observation and neither is invented: AI operating cost
+    is this month's own spend ledger summed, and the competitive score is the
+    latest evidence-gated score for our own record. Both are ``actual`` because
+    both are computed here, from rows in this database. Everything else on the
+    metrics board comes from whatever the owner or an integration supplies.
+    """
+    from . import competitive  # local: competitive imports nothing from here
+
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    written: list[dict] = []
+
+    spend = db.scalar(
+        select(func.coalesce(func.sum(SpendLedger.amount_qar), 0)).where(
+            SpendLedger.business_id == business_id,
+            SpendLedger.created_at >= month_start,
+        )
+    )
+    written.append(
+        _upsert_metric(
+            db, business_id, "ai_operating_cost", month_start, now, grain="month",
+            value=round(float(spend or 0), 4), unit="QAR", source="spend_ledger",
+            note="Sum of this month's AI spend ledger, this system's own cost to run.",
+        )
+    )
+
+    us = db.scalars(
+        select(Competitor).where(Competitor.business_id == business_id, Competitor.is_self)
+    ).first()
+    if us is not None:
+        score = competitive.score_competitor(db, business_id=business_id, competitor_id=us.id)
+        if score["coverage"] > 0:
+            written.append(
+                _upsert_metric(
+                    db, business_id, "competitive_score", month_start, now, grain="month",
+                    value=float(score["total"]), unit="score", source="competitive_engine",
+                    note=f"Weighted score over evidenced dimensions only; "
+                         f"{score['coverage']}% of the weight is covered.",
+                )
+            )
+    return written
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,204 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Colour roles. The data-series slots and the status palette are the validated
+ * default data-visualisation palette: eight categorical hues in a fixed order
+ * (never cycled), one sequential hue, a warm/cool diverging pair with a neutral
+ * midpoint, and four reserved status colours. Both modes are selected — the dark
+ * column is the same hues stepped for the dark surface, not an automatic flip.
+ *
+ * Validated with the palette checker against these exact surfaces:
+ *   light #ffffff — lightness band, chroma floor, CVD separation and
+ *                   normal-vision floor all pass; four hues sit below 3:1 on
+ *                   white, so every chart ships visible labels or a table view.
+ *   dark  #191919 — all checks pass including contrast.
+ */
+:root {
+  color-scheme: light;
+
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --plane: #f9f9f9;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --ink: #191919;
+  --ink-2: #666666;
+  --ink-3: #8c8c8c;
+  --line: #e7e7e7;
+  --line-strong: #c2c2c2;
+  --ring: rgba(11, 11, 11, 0.1);
+
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+
+  --seq-100: #cce3fd;
+  --seq-250: #84b9f3;
+  --seq-400: #338ced;
+  --seq-550: #1b64be;
+  --seq-700: #0e3d7e;
+
+  --diverge-low: #257de0;
+  --diverge-mid: #efefef;
+  --diverge-high: #ec4647;
+
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+
+  --delta-up: #006c10;
+  --delta-down: #dc3c3d;
+
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --on-fill: #ffffff;
+  --on-fill-warm: #0b0b0b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+    --plane: #0b0b0b;
+    --surface: #191919;
+    --surface-2: #202021;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --ink-3: #7a7a7a;
+    --line: #303030;
+    --line-strong: #474747;
+    --ring: rgba(255, 255, 255, 0.1);
+
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+
+    --seq-100: #0e3d7e;
+    --seq-250: #1757ac;
+    --seq-400: #2370cd;
+    --seq-550: #519ced;
+    --seq-700: #9dc8f7;
+
+    --diverge-mid: #383838;
+    --delta-up: #53c556;
+
+    --grid: #303030;
+    --axis: #474747;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --plane: #0b0b0b;
+  --surface: #191919;
+  --surface-2: #202021;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --ink-3: #7a7a7a;
+  --line: #303030;
+  --line-strong: #474747;
+  --ring: rgba(255, 255, 255, 0.1);
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+
+  --seq-100: #0e3d7e;
+  --seq-250: #1757ac;
+  --seq-400: #2370cd;
+  --seq-550: #519ced;
+  --seq-700: #9dc8f7;
+
+  --diverge-mid: #383838;
+  --delta-up: #53c556;
+
+  --grid: #303030;
+  --axis: #474747;
+}
+
+html,
+body {
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Arabic reads right to left; the whole shell mirrors rather than being
+   patched per component. Logical properties do most of the work. */
+[dir='rtl'] {
+  --font-ui: 'Segoe UI', system-ui, 'Noto Naskh Arabic', sans-serif;
+}
+
+* {
+  border-color: var(--line);
+}
+
+::selection {
+  background: var(--seq-100);
+  color: var(--ink);
+}
+
+/* Focus is always visible — this dashboard spends real money. */
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* React Flow surfaces, themed to the roles above. */
+.react-flow__attribution {
+  display: none;
+}
+.react-flow__edge-path {
+  stroke: var(--line-strong);
+}
+.react-flow__handle {
+  background: var(--line-strong);
+  border: none;
+  width: 6px;
+  height: 6px;
+}
