@@ -234,3 +234,35 @@ def test_an_audited_action_records_who_what_and_when(clean_db, business):
     assert row.actor_id == "owner@example.com"
     assert row.before == {"a": 1} and row.after == {"a": 2}
     assert row.created_at
+
+
+def test_outside_dev_the_app_refuses_a_placeholder_secret_or_a_wildcard_origin():
+    """These two cannot be left to a scan read after the fact.
+
+    Anyone holding JWT_SECRET can forge a token for any account, and a
+    wildcard origin lets any site on the internet make authenticated calls
+    from a signed-in browser. Outside dev, both refuse to start.
+    """
+    from app.config import Settings
+
+    good = dict(
+        env="prod", debug=False, allow_bootstrap_owner=False,
+        jwt_secret="a" * 64, cors_origins="https://os.example.com",
+    )
+    assert Settings(**good).validate_runtime() == []
+
+    placeholder = Settings(**{**good, "jwt_secret": "change-me-run-openssl-rand-hex-32-x"})
+    assert any("placeholder" in p for p in placeholder.validate_runtime())
+
+    short = Settings(**{**good, "jwt_secret": "too-short"})
+    assert any("32 characters" in p for p in short.validate_runtime())
+
+    wildcard = Settings(**{**good, "cors_origins": "*"})
+    assert any("never" in p for p in wildcard.validate_runtime())
+
+    empty = Settings(**{**good, "cors_origins": ""})
+    assert any("at least one exact origin" in p for p in empty.validate_runtime())
+
+    # In dev none of this is fatal: the built-in values are what make a
+    # checkout run with no configuration at all.
+    assert Settings(env="dev", jwt_secret="dev-only-x", cors_origins="*").validate_runtime() == []

@@ -101,12 +101,30 @@ class Settings(BaseSettings):
         if self.env != "dev":
             if self.jwt_secret.startswith("dev-only"):
                 problems.append("JWT_SECRET must be set outside dev")
+            # The placeholder in .env.example is long enough to pass a length
+            # check, so copying that file and forgetting this line would
+            # otherwise start a server every session could forge a token for.
+            if self.jwt_secret.startswith("change-me"):
+                problems.append(
+                    "JWT_SECRET is still the .env.example placeholder — "
+                    "generate one with `openssl rand -hex 32`"
+                )
             if len(self.jwt_secret) < 32:
                 problems.append("JWT_SECRET must be at least 32 characters")
             if self.debug:
                 problems.append("DEBUG must be false outside dev")
             if self.allow_bootstrap_owner:
                 problems.append("ALLOW_BOOTSTRAP_OWNER must be false once an owner exists")
+            # A wildcard origin lets any site on the internet make authenticated
+            # calls from a signed-in browser. The security scan already reports
+            # it, but a scan is read after the fact: outside dev this refuses to
+            # start instead.
+            if "*" in self.cors_origin_list:
+                problems.append(
+                    'CORS_ORIGINS must list exact origins outside dev, never "*"'
+                )
+            if not self.cors_origin_list:
+                problems.append("CORS_ORIGINS must list at least one exact origin")
         return problems
 
     def configured_providers(self) -> list[str]:

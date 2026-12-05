@@ -78,10 +78,30 @@ production deployment.
 Before anything is reachable from the internet:
 
 1. `ENV=prod`, `DEBUG=false` — the app refuses to start otherwise.
-2. `JWT_SECRET` set to 32+ random bytes (`openssl rand -hex 32`).
+2. `JWT_SECRET` — generate one **per environment** and never commit it:
+
+   ```
+   openssl rand -hex 32
+   ```
+
+   Anyone holding it can forge a token for any account, so a staging secret
+   does not belong in production. Outside dev the app refuses to start on the
+   built-in dev value, on the `.env.example` placeholder, or on anything
+   shorter than 32 characters. Changing it signs everyone out, which is also
+   how you revoke every live token at once.
 3. `ALLOW_BOOTSTRAP_OWNER=false` — the default; leave it alone unless you
    must create the owner over HTTP, then turn it off again at once.
-4. `CORS_ORIGINS` listing exact origins. Never `*`.
+4. `CORS_ORIGINS` — the exact origins the dashboard is served from, each with
+   its scheme and any non-default port, comma separated:
+
+   ```
+   CORS_ORIGINS=https://os.elegantbaby.qa
+   ```
+
+   Never `*`: that lets any site on the internet make authenticated calls from
+   a signed-in browser. Outside dev the app refuses to start on `*` or on an
+   empty list. This is the one line on this list only you can fill in — it is
+   your domain, and nothing can guess it.
 5. TLS terminating in front of both services.
 6. `HARD_STOP_ON_BUDGET=true`, with limits you are comfortable with.
 7. `SCHEDULER_ENABLED` left off until you have watched each workflow run by

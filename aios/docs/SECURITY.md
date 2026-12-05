@@ -123,10 +123,13 @@ for all four severities so a dashboard can show zeroes honestly.
 
 ## Before you expose this to the internet
 
-1. `JWT_SECRET` — 32+ random bytes.
-2. `ALLOW_BOOTSTRAP_OWNER=false`.
+1. `JWT_SECRET` — `openssl rand -hex 32`, a different one per environment,
+   never committed. Outside dev the app refuses to start on the dev value, on
+   the `.env.example` placeholder, or on fewer than 32 characters.
+2. `ALLOW_BOOTSTRAP_OWNER=false` — already the default.
 3. `DEBUG=false`, `ENV=prod` (the app refuses to start otherwise).
-4. `CORS_ORIGINS` — exact origins, never `*`.
+4. `CORS_ORIGINS` — exact origins, never `*`. Outside dev a wildcard or an
+   empty list refuses to start, rather than only showing up in the scan.
 5. TLS in front of both services; the API sets no cookies and expects the
    `Authorization` header.
 6. Run the security scan and clear every `critical` and `high` finding.
