@@ -43,7 +43,7 @@ Full instructions, Docker and the production checklist:
 | **Content factory** | Research → Strategy → Script → Storyboard → Generation → Quality → Brand → **Owner approval** → Publishing → Performance. Stops dead at generation and publishing. |
 | **Business memory** | Structured tables plus documents, hybrid lexical + vector retrieval, every result carrying its source, date, confidence and access scope. |
 | **Command centre** | 18 pages, interactive org map, live activity over SSE, light and dark, English LTR and Arabic RTL. |
-| **A personal workspace** | Ten assistants that work on your own day — tasks, plan, study, money, errands — beside the company, sharing the login, with your rows kept to your login and not to the business. [PERSONAL.md](docs/PERSONAL.md) |
+| **A personal workspace** | Ten assistants that work on your own day — tasks, plan, study, money, errands — beside the company, sharing the login, with your rows kept to your login and not to the business. Bilingual front and back: every `/api/me` read takes `?lang=en\|ar` and composes its Arabic from the same computed numbers rather than translating. [PERSONAL.md](docs/PERSONAL.md) |
 | **Controls** | Ten approval classes, daily and monthly budgets with a hard stop, per-workflow cost caps, emergency stop, full audit log, a real security scan. |
 
 ## Honesty rules, enforced in code

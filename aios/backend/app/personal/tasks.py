@@ -163,7 +163,8 @@ def triage(db: Session, user_id: uuid.UUID, *, today: date | None = None) -> dic
     }
 
 
-def top_three(db: Session, user_id: uuid.UUID, *, today: date | None = None) -> list[dict]:
+def top_three(db: Session, user_id: uuid.UUID, *, today: date | None = None,
+              locale: str = "en") -> list[dict]:
     """The three things worth doing, with the reason attached to each."""
     from .planner import OPEN_STATUSES as _open, score_task
 
@@ -183,7 +184,7 @@ def top_three(db: Session, user_id: uuid.UUID, *, today: date | None = None) -> 
     ).all()
     scored = []
     for t in tasks:
-        sc, why = score_task(t, today=today, goal_ids=goal_ids)
+        sc, why = score_task(t, today=today, goal_ids=goal_ids, locale=locale)
         scored.append(
             {
                 "task_id": str(t.id), "title": t.title, "area": t.area,

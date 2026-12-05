@@ -100,6 +100,12 @@ const STRINGS: Dict = {
   'status.paused': ['Paused', 'متوقف مؤقتًا'],
   'status.disabled': ['Disabled', 'معطّل'],
 
+  'role.viewer': ['Viewer', 'مطالِع'],
+  'role.analyst': ['Analyst', 'محلّل'],
+  'role.operator': ['Operator', 'مشغّل'],
+  'role.admin': ['Admin', 'مشرف'],
+  'role.owner': ['Owner', 'المالك'],
+
   'theme.light': ['Light', 'فاتح'],
   'theme.dark': ['Dark', 'داكن'],
   'theme.system': ['System', 'النظام'],
@@ -129,7 +135,14 @@ const STRINGS: Dict = {
 interface I18n {
   locale: Locale;
   dir: 'ltr' | 'rtl';
+  /** The BCP-47 tag to format dates and numbers with. Arabic asks for Latin
+   *  digits (`-u-nu-latn`): the backend composes its sentences with them, and
+   *  a card that mixes ٥ with 5 reads as a bug. */
+  tag: string;
   t: (key: string, fallback?: string) => string;
+  /** An inline pair for text that lives in one page only: m('Tasks', 'المهام').
+   *  The Arabic sits beside the English, so neither can quietly drift. */
+  m: (en: string, ar: string) => string;
   setLocale: (l: Locale) => void;
   toggleLocale: () => void;
   formatNumber: (n: number | null | undefined, opts?: Intl.NumberFormatOptions) => string;
@@ -161,13 +174,15 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<I18n>(() => {
     const idx = locale === 'ar' ? 1 : 0;
-    const tag = locale === 'ar' ? 'ar-QA' : 'en-QA';
+    const tag = locale === 'ar' ? 'ar-QA-u-nu-latn' : 'en-QA';
     return {
       locale,
       dir,
+      tag,
       setLocale,
       toggleLocale: () => setLocale(locale === 'ar' ? 'en' : 'ar'),
       t: (key, fallback) => STRINGS[key]?.[idx] ?? fallback ?? key,
+      m: (en, ar) => (locale === 'ar' ? ar : en),
       formatNumber: (n, opts) =>
         n === null || n === undefined || Number.isNaN(n)
           ? '—'

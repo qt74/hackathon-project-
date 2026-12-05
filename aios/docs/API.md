@@ -134,6 +134,14 @@ use. Highlights:
 | `GET /me/team`, `PATCH /me/team/{slug}`, `POST /me/team/{slug}/run`, `GET /me/runs` | The ten assistants and every run with its cost |
 | `GET|PUT /me/profile` · `POST /me/setup` | Your hours, zone, rest days and budget · install the team, optionally with labelled examples |
 
+Every read above takes `?lang=en|ar`, and `POST /me/team/{slug}/run` takes
+`"locale"` in its body; omitted, the language on your profile is used. The
+Arabic is composed from the same computed numbers as the English — there is no
+translation step and no language model in the path. The one exception is
+`GET /me/business`, whose flag statements are the company engine's own words
+and are returned verbatim with their evidence; only that endpoint's `note`
+changes language, and in Arabic it says so.
+
 A personal agent asked for a forbidden tool (`money.transfer`, `email.send`,
 `message.send`, `business.write`, `secrets.read`, `system.exec`,
 `agents.edit_permissions`) is refused before anything else happens.

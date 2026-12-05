@@ -29,10 +29,12 @@ def assemble(
     business_id: uuid.UUID | None = None,
     today: date | None = None,
     include_business: bool = True,
+    locale: str | None = None,
 ) -> dict:
     """Read everything. Writes only the housekeeping that must happen daily:
     recurring tasks rolled forward and automatic payments recorded."""
     profile = planner.get_profile(db, user_id)
+    lang = locale or profile.locale or "en"
     tz = planner.tzinfo_for(profile)
     today = today or datetime.now(tz).date()
 
@@ -40,12 +42,12 @@ def assemble(
     rolled_bills = money_engine.roll_due_commitments(db, user_id, today=today)
 
     triage = task_engine.triage(db, user_id, today=today)
-    st = study.study_state(db, user_id, today=today)
-    mo = money_engine.money_state(db, user_id, today=today)
+    st = study.study_state(db, user_id, today=today, locale=lang)
+    mo = money_engine.money_state(db, user_id, today=today, locale=lang)
     plan = planner.build_plan(
-        db, user_id, plan_date=today, study_minutes_due=st["due_minutes"]
+        db, user_id, plan_date=today, study_minutes_due=st["due_minutes"], locale=lang
     )
-    three = task_engine.top_three(db, user_id, today=today)
+    three = task_engine.top_three(db, user_id, today=today, locale=lang)
 
     biz = None
     if include_business and business_id is not None:
@@ -54,7 +56,7 @@ def assemble(
         except Exception as exc:                      # pragma: no cover - defensive
             biz = {"error": str(exc)[:200], "data_quality": "unavailable"}
 
-    attention = _attention(triage, st, mo, biz, plan)
+    attention = _attention(triage, st, mo, biz, plan, locale=lang)
 
     return {
         "date": today.isoformat(),
@@ -76,8 +78,11 @@ def assemble(
     }
 
 
-def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -> list[dict]:
-    """The short list. Every entry is a fact with a number behind it."""
+def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict,
+               locale: str = "en") -> list[dict]:
+    """The short list. Every entry is a fact with a number behind it, in the
+    language asked for. Both wordings are built from the same values."""
+    ar = (locale or "en").lower().startswith("ar")
     out: list[dict] = []
 
     if triage["overdue"]:
@@ -86,10 +91,15 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
             {
                 "severity": "high", "area": "life",
                 "statement": (
-                    f"{len(triage['overdue'])} task(s) are overdue; the oldest is "
-                    f"'{worst['title']}' by {worst['overdue_days']} day(s)."
+                    (
+                        f"{len(triage['overdue'])} مهمة متأخرة، وأقدمها «{worst['title']}» "
+                        f"بـ {worst['overdue_days']} يوماً."
+                    ) if ar else (
+                        f"{len(triage['overdue'])} task(s) are overdue; the oldest is "
+                        f"'{worst['title']}' by {worst['overdue_days']} day(s)."
+                    )
                 ),
-                "evidence": "due dates on your own tasks",
+                "evidence": "مواعيد مهامك أنت" if ar else "due dates on your own tasks",
             }
         )
     if mo["overdue"]:
@@ -98,10 +108,18 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
             {
                 "severity": "high", "area": "money",
                 "statement": (
-                    f"{len(mo['overdue'])} payment(s) are past their due date, "
-                    f"QAR {total:,.2f} in total."
+                    (
+                        f"{len(mo['overdue'])} دفعة تجاوزت موعد استحقاقها، بمجموع "
+                        f"{total:,.2f} ريال."
+                    ) if ar else (
+                        f"{len(mo['overdue'])} payment(s) are past their due date, "
+                        f"QAR {total:,.2f} in total."
+                    )
                 ),
-                "evidence": "recurring commitments you entered",
+                "evidence": (
+                    "التزامات متكررة أدخلتها أنت" if ar
+                    else "recurring commitments you entered"
+                ),
             }
         )
     if mo["due_soon"]:
@@ -109,10 +127,18 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
             {
                 "severity": "medium", "area": "money",
                 "statement": (
-                    f"QAR {mo['due_soon_total_qar']:,.2f} is due in the next two weeks "
-                    f"across {len(mo['due_soon'])} payment(s)."
+                    (
+                        f"{mo['due_soon_total_qar']:,.2f} ريال مستحقة خلال الأسبوعين "
+                        f"القادمين على {len(mo['due_soon'])} دفعة."
+                    ) if ar else (
+                        f"QAR {mo['due_soon_total_qar']:,.2f} is due in the next two weeks "
+                        f"across {len(mo['due_soon'])} payment(s)."
+                    )
                 ),
-                "evidence": "recurring commitments you entered",
+                "evidence": (
+                    "التزامات متكررة أدخلتها أنت" if ar
+                    else "recurring commitments you entered"
+                ),
             }
         )
     if mo.get("budget_qar") and mo.get("budget_used_pct", 0) >= 85:
@@ -120,10 +146,17 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
             {
                 "severity": "medium", "area": "money",
                 "statement": (
-                    f"{mo['budget_used_pct']}% of this month's budget is spent "
-                    f"({mo['month_to_date_qar']:,.2f} of {mo['budget_qar']:,.2f} QAR)."
+                    (
+                        f"صُرف {mo['budget_used_pct']}% من موازنة هذا الشهر "
+                        f"({mo['month_to_date_qar']:,.2f} من {mo['budget_qar']:,.2f} ريال)."
+                    ) if ar else (
+                        f"{mo['budget_used_pct']}% of this month's budget is spent "
+                        f"({mo['month_to_date_qar']:,.2f} of {mo['budget_qar']:,.2f} QAR)."
+                    )
                 ),
-                "evidence": "expenses recorded this month",
+                "evidence": (
+                    "مصروفات سُجلت هذا الشهر" if ar else "expenses recorded this month"
+                ),
             }
         )
 
@@ -134,10 +167,18 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
                     "severity": "high" if s["days_to_exam"] <= 7 else "medium",
                     "area": "study",
                     "statement": (
-                        f"{s['name']}: {s['days_to_exam']} day(s) to the exam, "
-                        f"{s['topics_shaky']} shaky topic(s) on record."
+                        (
+                            f"{s['name']}: {s['days_to_exam']} يوماً حتى الاختبار، و"
+                            f"{s['topics_shaky']} موضوعاً غير راسخ في السجل."
+                        ) if ar else (
+                            f"{s['name']}: {s['days_to_exam']} day(s) to the exam, "
+                            f"{s['topics_shaky']} shaky topic(s) on record."
+                        )
                     ),
-                    "evidence": "exam date and your own confidence ratings",
+                    "evidence": (
+                        "تاريخ الاختبار وتقييمات ثقتك أنت" if ar
+                        else "exam date and your own confidence ratings"
+                    ),
                 }
             )
     if st["due_count"] >= 10:
@@ -145,10 +186,15 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
             {
                 "severity": "medium", "area": "study",
                 "statement": (
-                    f"{st['due_count']} topic(s) are due for revision — about "
-                    f"{st['due_minutes']} minutes."
+                    (
+                        f"{st['due_count']} موضوعاً مستحقاً للمراجعة — نحو "
+                        f"{st['due_minutes']} دقيقة."
+                    ) if ar else (
+                        f"{st['due_count']} topic(s) are due for revision — about "
+                        f"{st['due_minutes']} minutes."
+                    )
                 ),
-                "evidence": "spaced-repetition schedule",
+                "evidence": "جدول التكرار المتباعد" if ar else "spaced-repetition schedule",
             }
         )
 
@@ -156,28 +202,47 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
     if st_["overflow_minutes"] > 0:
         parts = []
         if st_["tasks_unscheduled"]:
-            parts.append(f"{st_['tasks_unscheduled']} task(s) have no slot at all")
+            parts.append(
+                f"{st_['tasks_unscheduled']} مهمة بلا وقت أصلاً" if ar
+                else f"{st_['tasks_unscheduled']} task(s) have no slot at all"
+            )
         if st_.get("tasks_started_not_finished"):
             parts.append(
-                f"{st_['tasks_started_not_finished']} are only started, leaving "
-                f"{st_['unfinished_minutes']} minutes of work"
+                (
+                    f"{st_['tasks_started_not_finished']} تبدأ فقط، ويتبقى منها "
+                    f"{st_['unfinished_minutes']} دقيقة عمل"
+                ) if ar else (
+                    f"{st_['tasks_started_not_finished']} are only started, leaving "
+                    f"{st_['unfinished_minutes']} minutes of work"
+                )
             )
         out.append(
             {
                 "severity": "medium", "area": "life",
                 "statement": (
-                    f"About {st_['overflow_minutes']} minutes of work will not be finished "
-                    f"today: " + "; ".join(parts) + "."
+                    (
+                        f"نحو {st_['overflow_minutes']} دقيقة من العمل لن تُنجز اليوم: "
+                        + "؛ ".join(parts) + "."
+                    ) if ar else (
+                        f"About {st_['overflow_minutes']} minutes of work will not be finished "
+                        f"today: " + "; ".join(parts) + "."
+                    )
                 ),
-                "evidence": "your hours against your open tasks and their estimates",
+                "evidence": (
+                    "ساعاتك مقابل مهامك المفتوحة وتقديراتها" if ar
+                    else "your hours against your open tasks and their estimates"
+                ),
             }
         )
     if triage["blocked"]:
         out.append(
             {
                 "severity": "medium", "area": "life",
-                "statement": f"{len(triage['blocked'])} task(s) are blocked and waiting on something.",
-                "evidence": "tasks you marked blocked",
+                "statement": (
+                    f"{len(triage['blocked'])} مهمة متوقفة تنتظر شيئاً." if ar
+                    else f"{len(triage['blocked'])} task(s) are blocked and waiting on something."
+                ),
+                "evidence": "مهام وسمتها بأنها متوقفة" if ar else "tasks you marked blocked",
             }
         )
 
@@ -196,10 +261,15 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
                 {
                     "severity": "high", "area": "business",
                     "statement": (
-                        f"{len(waiting)} business approval(s) are waiting on you; the "
-                        f"oldest has waited {max(a['waiting_hours'] for a in waiting):.0f} hours."
+                        (
+                            f"{len(waiting)} موافقة في الأعمال تنتظرك، وأقدمها انتظرت "
+                            f"{max(a['waiting_hours'] for a in waiting):.0f} ساعة."
+                        ) if ar else (
+                            f"{len(waiting)} business approval(s) are waiting on you; the "
+                            f"oldest has waited {max(a['waiting_hours'] for a in waiting):.0f} hours."
+                        )
                     ),
-                    "evidence": "the company's approval queue",
+                    "evidence": "طابور موافقات الشركة" if ar else "the company's approval queue",
                 }
             )
 
@@ -208,12 +278,16 @@ def _attention(triage: dict, st: dict, mo: dict, biz: dict | None, plan: dict) -
     return out
 
 
-def narrate(brief: dict) -> str:
+def narrate(brief: dict, locale: str = "en") -> str:
     """The offline brief: real sentences, every number from the data above.
 
     This is composition, not generation. It states nothing the computed
-    sections do not already contain.
+    sections do not already contain. Arabic is composed from the same numbers
+    by the same rules — not translated afterwards, and never a different set
+    of facts.
     """
+    if (locale or "en").lower().startswith("ar"):
+        return _narrate_ar(brief)
     d = brief
     name = d.get("greeting_name")
     lines: list[str] = []
@@ -306,5 +380,97 @@ def narrate(brief: dict) -> str:
     lines.append(
         "Written by the offline engine from your own rows — no language model was "
         "called, and nothing above was generated."
+    )
+    return " ".join(lines)
+
+
+def _narrate_ar(brief: dict) -> str:
+    """The same brief in Arabic, from the same computed numbers."""
+    d = brief
+    name = d.get("greeting_name")
+    lines: list[str] = []
+
+    opener = f"صباح الخير{'، ' + name if name else ''}."
+    if d["is_rest_day"]:
+        opener += " اليوم يوم راحة، فلم يُجدول سوى العمل العاجل."
+    lines.append(opener)
+
+    stats = d["plan"]["stats"]
+    if stats["tasks_scheduled"]:
+        lines.append(
+            f"الخطة تضم {stats['tasks_scheduled']} مهمة خلال "
+            f"{stats['planned_minutes']} دقيقة، مع {stats['committed_minutes']} دقيقة "
+            f"مرتبطة بمواعيد ثابتة، ويتبقى {stats['free_minutes_left']} دقيقة حرة."
+        )
+    else:
+        lines.append("لا شيء مجدول اليوم — القائمة فارغة أو أن كل شيء أُنجز.")
+
+    if d["top_three"]:
+        first = d["top_three"][0]
+        lines.append(f"ابدأ بـ «{first['title']}» — {'، '.join(first['why'][:2])}.")
+
+    if stats["overflow_minutes"] > 0:
+        bits = []
+        if stats["tasks_unscheduled"]:
+            bits.append(f"{stats['tasks_unscheduled']} مهمة بلا وقت أصلاً")
+        if stats.get("tasks_started_not_finished"):
+            bits.append(
+                f"{stats['tasks_started_not_finished']} مهمة كبيرة تأخذ بداية فقط لا إنجازاً"
+            )
+        lines.append(
+            f"نحو {stats['overflow_minutes']} دقيقة من العمل لن تُنجز اليوم — "
+            + " و".join(bits)
+            + ". هذا مذكور صراحةً ولم يُحذف بصمت."
+        )
+
+    st = d["study"]
+    if st["due_count"]:
+        subj = "، ".join(sorted({t["subject"] for t in st["due"][:4] if t["subject"]}))
+        lines.append(
+            f"المراجعة: {st['due_count']} موضوعاً مستحقاً"
+            + (f" في {subj}" if subj else "")
+            + f"، نحو {st['due_minutes']} دقيقة."
+        )
+    nearest = [s for s in st["subjects"] if s["days_to_exam"] is not None]
+    if nearest:
+        soon = min(nearest, key=lambda s: s["days_to_exam"])
+        if soon["days_to_exam"] >= 0:
+            lines.append(
+                f"يفصلك عن {soon['name']} {soon['days_to_exam']} يوماً، وأنجزت "
+                f"{soon['minutes_this_week']} من {soon['weekly_target_minutes']} دقيقة "
+                f"مستهدفة هذا الأسبوع."
+            )
+
+    mo = d["money"]
+    money_bits = []
+    if mo["overdue"]:
+        money_bits.append(f"{len(mo['overdue'])} دفعة متأخرة")
+    if mo["due_soon"]:
+        money_bits.append(f"{mo['due_soon_total_qar']:,.0f} ريال مستحقة خلال أسبوعين")
+    if mo["budget_qar"]:
+        money_bits.append(f"صُرف {mo['budget_used_pct']}% من موازنة الشهر")
+    elif mo["month_to_date_qar"]:
+        money_bits.append(f"صُرف {mo['month_to_date_qar']:,.0f} ريال هذا الشهر")
+    if money_bits:
+        lines.append("المال: " + "؛ ".join(money_bits) + ".")
+
+    biz = d.get("business")
+    if biz and not biz.get("error"):
+        bits = []
+        if biz.get("flag_count"):
+            bits.append(f"{biz['flag_count']} ملاحظة من فحص صحة الأعمال")
+        if biz.get("approvals_waiting"):
+            bits.append(f"{len(biz['approvals_waiting'])} موافقة تنتظرك")
+        comp = biz.get("competitive") or {}
+        if comp.get("gap") is not None:
+            bits.append(
+                f"{comp['gap']} نقطة خلف {comp.get('leader_name')} في درجة التنافسية"
+            )
+        if bits:
+            lines.append("إيليجانت بيبي: " + "؛ ".join(bits) + ".")
+
+    lines.append(
+        "كُتب هذا بالمحرك المحلي من بياناتك أنت — لم يُستدعَ أي نموذج لغوي، "
+        "ولم يُولَّد أي شيء مما سبق."
     )
     return " ".join(lines)

@@ -591,3 +591,64 @@ def test_the_planner_leaves_the_inbox_alone(clean_db, personal):
     assert "Suggested by an agent" not in titles
     unscheduled = [u["title"] for u in plan["unscheduled"]]
     assert "Suggested by an agent" not in unscheduled
+
+
+def test_arabic_is_composed_from_the_same_numbers_not_translated(clean_db, personal):
+    """The Arabic brief states the same computed facts as the English one."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import PersonalTask
+    from app.personal import brief as brief_engine
+
+    clean_db.add(
+        PersonalTask(
+            user_id=personal.id, title="A task with a number on it", area="life",
+            status="todo", estimate_minutes=45,
+            due_at=datetime.now(timezone.utc) - timedelta(days=1),
+        )
+    )
+    clean_db.flush()
+
+    data = brief_engine.assemble(clean_db, user_id=personal.id, include_business=False)
+    en = brief_engine.narrate(data, locale="en")
+    ar = brief_engine.narrate(data, locale="ar")
+
+    minutes = str(data["plan"]["stats"]["planned_minutes"])
+    assert minutes in en and minutes in ar
+    # Arabic is actually Arabic, and says the same thing about its own origin.
+    assert any("؀" <= ch <= "ۿ" for ch in ar)
+    assert "لم يُستدعَ أي نموذج لغوي" in ar
+    assert "no language model was called" in en
+
+
+def test_an_agent_answers_in_the_language_asked_for(clean_db, personal):
+    """Wording follows the locale; the computed facts do not change."""
+    import asyncio
+
+    from app.personal.runner import run_agent
+
+    en = asyncio.run(run_agent(clean_db, user=personal, slug="task-keeper", locale="en"))
+    ar = asyncio.run(run_agent(clean_db, user=personal, slug="task-keeper", locale="ar"))
+
+    assert en["computed"]["open_total"] == ar["computed"]["open_total"]
+    assert any("؀" <= ch <= "ۿ" for ch in ar["envelope"]["summary"])
+    assert not any("؀" <= ch <= "ۿ" for ch in en["envelope"]["summary"])
+
+
+def test_the_business_bridge_says_in_arabic_that_its_flags_stay_english(clean_db, personal, business):
+    """The bridge's own note translates; the company's flags deliberately do not.
+
+    Those statements are the company engine's words, shown verbatim beside the
+    evidence that produced them. Rewriting them here would put sentences the
+    analysis never produced next to its numbers, so the Arabic note says
+    plainly that they are the engine's own English.
+    """
+    from app.personal import business as bridge
+
+    en = bridge.business_snapshot(clean_db, business.id, locale="en")
+    ar = bridge.business_snapshot(clean_db, business.id, locale="ar")
+
+    assert en["flag_count"] == ar["flag_count"]
+    assert not any("؀" <= ch <= "ۿ" for ch in en["note"])
+    assert any("؀" <= ch <= "ۿ" for ch in ar["note"])
+    assert "بنصها الإنجليزي" in ar["note"]

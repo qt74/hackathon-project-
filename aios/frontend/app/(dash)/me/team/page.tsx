@@ -14,6 +14,7 @@ import { useAction, useApi } from '@/lib/useApi';
 const AREA_ICON: Record<string, string> = {
   life: 'clock', study: 'book', business: 'cart', money: 'coins', admin: 'file', health: 'pulse',
 };
+const STATUS_AR: Record<string, string> = { idle: 'جاهز', paused: 'موقوف', running: 'يعمل', failed: 'أخفق' };
 
 interface RunRow {
   id: string; agent_slug: string; status: string; simulated: boolean; provider: string;
@@ -22,7 +23,7 @@ interface RunRow {
 }
 
 export default function TeamPage() {
-  const { locale, formatMoney } = useI18n();
+  const { m, locale, tag, formatMoney, formatNumber } = useI18n();
   const team = useApi<{ team: TeamMember[]; count: number }>('/me/team');
   const runs = useApi<{ runs: RunRow[] }>('/me/runs?limit=20');
   const [open, setOpen] = useState<string | null>(null);
@@ -30,7 +31,7 @@ export default function TeamPage() {
   const [result, setResult] = useState<AgentRunResult | null>(null);
 
   const run = useAction(async (slug: string) => {
-    const res = await post<AgentRunResult>(`/me/team/${slug}/run`, { request: ask.trim() });
+    const res = await post<AgentRunResult>(`/me/team/${slug}/run`, { request: ask.trim(), locale });
     setResult(res);
     setAsk('');
     team.reload();
@@ -47,8 +48,11 @@ export default function TeamPage() {
   return (
     <>
       <PageHead
-        title="My team"
-        subtitle={`${team.data.count} assistants. Each one runs when you ask it to — nothing runs in the background, and none of them can spend money, send a message or change your business.`}
+        title={m('My team', 'فريقي')}
+        subtitle={m(
+          `${team.data.count} assistants. Each one runs when you ask it to — nothing runs in the background, and none of them can spend money, send a message or change your business.`,
+          `${team.data.count} مساعدين. كل واحد يعمل حين تطلب منه — لا شيء يعمل في الخلفية، ولا يستطيع أي منهم صرف مال أو إرسال رسالة أو تغيير أعمالك.`,
+        )}
       />
 
       <ErrorNote error={team.error || run.error || toggle.error} />
@@ -59,10 +63,20 @@ export default function TeamPage() {
             title={locale === 'ar' ? result.agent.name_ar : result.agent.name}
             subtitle={
               result.simulated
-                ? 'Composed offline from your own rows — no language model was called, so this cost nothing.'
-                : `Written by ${result.provider} (${result.model}) · ${formatMoney(result.cost_qar)}${result.cost_estimated ? ' (estimated)' : ''}`
+                ? m(
+                    'Composed offline from your own rows — no language model was called, so this cost nothing.',
+                    'رُكّب محلياً من بياناتك أنت — لم يُستدعَ أي نموذج لغوي، فلم يكلّف شيئاً.',
+                  )
+                : m(
+                    `Written by ${result.provider} (${result.model}) · ${formatMoney(result.cost_qar)}${result.cost_estimated ? ' (estimated)' : ''}`,
+                    `كتبه ${result.provider} (${result.model}) · ${formatMoney(result.cost_qar)}${result.cost_estimated ? ' (تقديري)' : ''}`,
+                  )
             }
-            right={<Button size="sm" variant="quiet" onClick={() => setResult(null)}>Close</Button>}
+            right={
+              <Button size="sm" variant="quiet" onClick={() => setResult(null)}>
+                {m('Close', 'إغلاق')}
+              </Button>
+            }
           />
           <div className="px-5 py-4">
             <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink">
@@ -70,7 +84,9 @@ export default function TeamPage() {
             </p>
             {result.envelope.data_gaps?.length ? (
               <div className="mt-3 rounded-xl border border-line p-3">
-                <p className="text-xs font-medium text-ink">What it could not know</p>
+                <p className="text-xs font-medium text-ink">
+                  {m('What it could not know', 'ما لم يستطع معرفته')}
+                </p>
                 <ul className="mt-1 space-y-0.5">
                   {result.envelope.data_gaps.map((g, i) => (
                     <li key={i} className="text-xs text-ink-3">· {g}</li>
@@ -102,19 +118,21 @@ export default function TeamPage() {
                 </p>
               </div>
               <Badge tone={a.enabled ? (a.status === 'paused' ? 'warning' : 'good') : 'neutral'}>
-                {a.enabled ? a.status : 'off'}
+                {a.enabled ? m(a.status, STATUS_AR[a.status] ?? a.status) : m('off', 'معطّل')}
               </Badge>
             </div>
 
             <ul className="space-y-1 px-5 pb-3">
-              {a.does.slice(0, 3).map((d, i) => (
+              {(locale === 'ar' ? a.does_ar : a.does).slice(0, 3).map((d, i) => (
                 <li key={i} className="text-xs text-ink-2">· {d}</li>
               ))}
             </ul>
 
             <p className="px-5 pb-3 text-[11px] text-ink-3">
-              Runs: {a.runs_when.replace(/\.$/, '')}. A provider key changes{' '}
-              {a.needs_provider_for}; without one it still works and says so.
+              {m(
+                `Runs: ${a.runs_when.replace(/\.$/, '')}. A provider key changes ${a.needs_provider_for}; without one it still works and says so.`,
+                `يعمل: ${a.runs_when_ar.replace(/\.$/, '')}. مفتاح المزوّد يغيّر ${a.needs_provider_for_ar}؛ وبدونه يعمل ويقول ذلك.`,
+              )}
             </p>
 
             <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
@@ -124,16 +142,17 @@ export default function TeamPage() {
                 disabled={!a.enabled}
                 onClick={() => { setOpen(null); run.run(a.slug); }}
               >
-                <Icon name="play" size={13} /> Run
+                <Icon name="play" size={13} /> {m('Run', 'شغّل')}
               </Button>
               <Button size="sm" variant="quiet" onClick={() => setOpen(open === a.slug ? null : a.slug)}>
-                Ask something
+                {m('Ask something', 'اسأله شيئاً')}
               </Button>
               <Button size="sm" variant="quiet" onClick={() => toggle.run(a.slug, !a.enabled)}>
-                {a.enabled ? 'Disable' : 'Enable'}
+                {a.enabled ? m('Disable', 'عطّل') : m('Enable', 'فعّل')}
               </Button>
               <span className="ms-auto text-[11px] tabular text-ink-3">
-                {a.runs_total} run(s) · {formatMoney(a.cost_total_qar)}
+                {m(`${a.runs_total} run(s)`, `${formatNumber(a.runs_total)} تشغيلاً`)} ·{' '}
+                {formatMoney(a.cost_total_qar)}
               </span>
             </div>
 
@@ -145,7 +164,7 @@ export default function TeamPage() {
                 <Input
                   value={ask}
                   onChange={(e) => setAsk(e.target.value)}
-                  placeholder="What do you want from it?"
+                  placeholder={m('What do you want from it?', 'ماذا تريد منه؟')}
                   autoFocus
                 />
                 <Button type="submit" size="sm" variant="primary" loading={run.pending}>
@@ -159,15 +178,21 @@ export default function TeamPage() {
 
       <Card className="mt-5">
         <CardHead
-          title="What they have done"
-          subtitle="Every run is recorded with its cost, whether a model was called, and how long it took."
+          title={m('What they have done', 'ما الذي فعلوه')}
+          subtitle={m(
+            'Every run is recorded with its cost, whether a model was called, and how long it took.',
+            'كل تشغيل مسجَّل بتكلفته، وهل استُدعي نموذج، وكم استغرق.',
+          )}
         />
         {runs.data?.runs.length ? (
-          <Table head={['When', 'Who', 'What it said', 'Model', 'Cost']}>
+          <Table head={[
+            m('When', 'متى'), m('Who', 'مَن'), m('What it said', 'ماذا قال'),
+            m('Model', 'النموذج'), m('Cost', 'التكلفة'),
+          ]}>
             {runs.data.runs.map((r) => (
               <tr key={r.id} className="border-t border-line align-top">
                 <td className="whitespace-nowrap px-4 py-2.5 text-xs text-ink-3">
-                  {new Date(r.created_at).toLocaleString([], {
+                  {new Date(r.created_at).toLocaleString(tag, {
                     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
                   })}
                 </td>
@@ -176,7 +201,7 @@ export default function TeamPage() {
                   {r.error ? <span className="text-ink-3">{r.error}</span> : r.summary}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-xs text-ink-3">
-                  {r.simulated ? 'offline engine' : r.provider}
+                  {r.simulated ? m('offline engine', 'المحرك المحلي') : r.provider}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-sm tabular text-ink-2">
                   {formatMoney(r.cost_qar)}
@@ -185,14 +210,17 @@ export default function TeamPage() {
             ))}
           </Table>
         ) : (
-          <Empty>Nothing has run yet. Press Run on any of them.</Empty>
+          <Empty>
+            {m('Nothing has run yet. Press Run on any of them.', 'لم يعمل شيء بعد. اضغط «شغّل» على أيٍّ منهم.')}
+          </Empty>
         )}
       </Card>
 
       <Note>
-        None of these assistants can transfer money, send an email or a message, publish anything,
-        change your business, read your secrets or alter their own permissions — those tools are
-        refused in code, not by instruction, and there is a test for each one.
+        {m(
+          'None of these assistants can transfer money, send an email or a message, publish anything, change your business, read your secrets or alter their own permissions — those tools are refused in code, not by instruction, and there is a test for each one.',
+          'لا يستطيع أي من هؤلاء المساعدين تحويل مال، ولا إرسال بريد أو رسالة، ولا نشر شيء، ولا تغيير أعمالك، ولا قراءة أسرارك، ولا تعديل صلاحياته — هذه الأدوات مرفوضة في الشيفرة لا بالتعليمات، ولكل واحدة اختبار.',
+        )}
       </Note>
     </>
   );

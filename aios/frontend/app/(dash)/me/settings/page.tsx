@@ -11,8 +11,14 @@ import { useI18n } from '@/lib/i18n';
 import type { PersonalProfile } from '@/lib/types';
 import { useAction, useApi } from '@/lib/useApi';
 
+const WEEKDAY_AR = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+const STARTER_AR: Record<string, string> = {
+  tasks: 'مهمة', goals: 'هدفاً', subjects: 'مادة', topics: 'موضوعاً',
+  commitments: 'التزاماً', expenses: 'مصروفاً',
+};
+
 export default function MeSettingsPage() {
-  const { t } = useI18n();
+  const { m, locale } = useI18n();
   const profile = useApi<PersonalProfile>('/me/profile');
   const [form, setForm] = useState<PersonalProfile | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -37,7 +43,10 @@ export default function MeSettingsPage() {
       rest_days: form.rest_days,
       monthly_budget_qar: form.monthly_budget_qar,
     });
-    setSaved('Saved. Tomorrow’s plan is built from these hours.');
+    setSaved(m(
+      'Saved. Tomorrow’s plan is built from these hours.',
+      'حُفظ. خطة الغد تُبنى على هذه الساعات.',
+    ));
     profile.reload();
   });
   const seed = useAction(async () => {
@@ -46,17 +55,26 @@ export default function MeSettingsPage() {
     );
     const starter = res.starter ?? {};
     if (typeof starter.skipped === 'string') {
-      setSaved(`No examples added — ${starter.skipped}.`);
+      setSaved(m(
+        `No examples added — ${starter.skipped}.`,
+        'لم تُضف أمثلة — مساحة العمل تحتوي مهام بالفعل.',
+      ));
       return;
     }
-    const added = Object.entries(starter)
-      .filter(([, v]) => typeof v === 'number' && v > 0)
-      .map(([k, v]) => `${v} ${k}`)
-      .join(', ');
+    const rows = Object.entries(starter).filter(([, v]) => typeof v === 'number' && v > 0);
+    const added = rows
+      .map(([k, v]) => (locale === 'ar' ? `${v} ${STARTER_AR[k] ?? k}` : `${v} ${k}`))
+      .join('، ');
     setSaved(
       added
-        ? `Added ${added}. Every row is titled "Example" — delete them once you have your own.`
-        : 'Your ten assistants are installed. No examples were needed.',
+        ? m(
+            `Added ${added}. Every row is titled "Example" — delete them once you have your own.`,
+            `أُضيف ${added}. كل سطر منها معنون بـ «Example» — احذفها متى صار لديك ما يخصك.`,
+          )
+        : m(
+            'Your ten assistants are installed. No examples were needed.',
+            'نُصّب مساعدوك العشرة. ولم تكن هناك حاجة إلى أمثلة.',
+          ),
     );
   });
 
@@ -74,8 +92,11 @@ export default function MeSettingsPage() {
   return (
     <>
       <PageHead
-        title="How my day works"
-        subtitle="The planner only puts work inside these hours. Change them and the plan changes with them — nothing is assumed about your day."
+        title={m('How my day works', 'كيف يسير يومي')}
+        subtitle={m(
+          'The planner only puts work inside these hours. Change them and the plan changes with them — nothing is assumed about your day.',
+          'لا يضع المخطِّط عملاً إلا داخل هذه الساعات. غيّرها تتغير الخطة معها — ولا يُفترض شيء عن يومك.',
+        )}
       />
 
       <ErrorNote error={profile.error || save.error || seed.error} />
@@ -86,29 +107,41 @@ export default function MeSettingsPage() {
         onSubmit={(e) => { e.preventDefault(); save.run(); }}
       >
         <Card>
-          <CardHead title="You" />
+          <CardHead title={m('You', 'أنت')} />
           <div className="space-y-4 px-5 py-4">
-            <Field label="What should it call you?">
+            <Field label={m('What should it call you?', 'بماذا يناديك؟')}>
               <Input
                 value={form.display_name ?? ''}
                 onChange={(e) => setForm({ ...form, display_name: e.target.value })}
-                placeholder="Your first name"
+                placeholder={m('Your first name', 'اسمك الأول')}
               />
             </Field>
-            <Field label="Time zone" hint="Every date and plan is computed in this zone.">
+            <Field
+              label={m('Time zone', 'المنطقة الزمنية')}
+              hint={m(
+                'Every date and plan is computed in this zone.',
+                'كل تاريخ وكل خطة تُحسب بهذه المنطقة.',
+              )}
+            >
               <Input
                 value={form.timezone}
                 onChange={(e) => setForm({ ...form, timezone: e.target.value })}
                 placeholder="Asia/Qatar"
               />
             </Field>
-            <Field label="Language your assistants write in">
+            <Field label={m('Language your assistants write in', 'اللغة التي يكتب بها مساعدوك')}>
               <Select value={form.locale} onChange={(e) => setForm({ ...form, locale: e.target.value })}>
                 <option value="en">English</option>
                 <option value="ar">العربية</option>
               </Select>
             </Field>
-            <Field label="Monthly spending budget (QAR)" hint="Leave empty and the money page says the budget is unavailable rather than inventing one.">
+            <Field
+              label={m('Monthly spending budget (QAR)', 'موازنة الإنفاق الشهرية (ر.ق)')}
+              hint={m(
+                'Leave empty and the money page says the budget is unavailable rather than inventing one.',
+                'اتركها فارغة فتقول صفحة المال إن الموازنة غير متوفرة بدل أن تخترع رقماً.',
+              )}
+            >
               <Input
                 type="number" min={0} step={50}
                 value={form.monthly_budget_qar ?? ''}
@@ -122,42 +155,48 @@ export default function MeSettingsPage() {
         </Card>
 
         <Card>
-          <CardHead title="Your hours" />
+          <CardHead title={m('Your hours', 'ساعاتك')} />
           <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
-            <Field label="Day starts">
+            <Field label={m('Day starts', 'يبدأ اليوم')}>
               <Input type="time" value={form.day_start}
                      onChange={(e) => setForm({ ...form, day_start: e.target.value })} />
             </Field>
-            <Field label="Day ends">
+            <Field label={m('Day ends', 'ينتهي اليوم')}>
               <Input type="time" value={form.day_end}
                      onChange={(e) => setForm({ ...form, day_end: e.target.value })} />
             </Field>
-            <Field label="Best thinking from" hint="Hard work is placed here first.">
+            <Field
+              label={m('Best thinking from', 'أفضل تركيز من')}
+              hint={m('Hard work is placed here first.', 'يوضع العمل الثقيل هنا أولاً.')}
+            >
               <Input type="time" value={form.deep_work_start ?? ''}
                      onChange={(e) => setForm({ ...form, deep_work_start: e.target.value })} />
             </Field>
-            <Field label="…until">
+            <Field label={m('…until', '…حتى')}>
               <Input type="time" value={form.deep_work_end ?? ''}
                      onChange={(e) => setForm({ ...form, deep_work_end: e.target.value })} />
             </Field>
-            <Field label="Focus block, minutes">
+            <Field label={m('Focus block, minutes', 'فترة التركيز بالدقائق')}>
               <Input type="number" min={10} max={240} step={5} value={form.focus_block_minutes}
                      onChange={(e) => setForm({ ...form, focus_block_minutes: Number(e.target.value) })} />
             </Field>
-            <Field label="Break between blocks, minutes">
+            <Field label={m('Break between blocks, minutes', 'الاستراحة بين الفترات بالدقائق')}>
               <Input type="number" min={0} max={60} step={5} value={form.break_minutes}
                      onChange={(e) => setForm({ ...form, break_minutes: Number(e.target.value) })} />
             </Field>
-            <Field label="Study target a day, minutes">
+            <Field label={m('Study target a day, minutes', 'هدف الدراسة اليومي بالدقائق')}>
               <Input type="number" min={0} max={600} step={15} value={form.study_minutes_target}
                      onChange={(e) => setForm({ ...form, study_minutes_target: Number(e.target.value) })} />
             </Field>
           </div>
 
           <div className="border-t border-line px-5 py-4">
-            <p className="text-xs font-medium text-ink">Rest days</p>
+            <p className="text-xs font-medium text-ink">{m('Rest days', 'أيام الراحة')}</p>
             <p className="mt-0.5 text-xs text-ink-3">
-              Nothing is scheduled on these — fixed commitments still show.
+              {m(
+                'Nothing is scheduled on these — fixed commitments still show.',
+                'لا يُجدول فيها شيء — وتبقى المواعيد الثابتة ظاهرة.',
+              )}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {form.weekday_names.map((name, i) => (
@@ -173,7 +212,7 @@ export default function MeSettingsPage() {
                       : 'text-ink-3 hover:bg-surface-2',
                   )}
                 >
-                  {name}
+                  {m(name, WEEKDAY_AR[i] ?? name)}
                 </button>
               ))}
             </div>
@@ -182,21 +221,26 @@ export default function MeSettingsPage() {
 
         <div className="flex gap-2 lg:col-span-2">
           <Button type="submit" variant="primary" loading={save.pending}>
-            <Icon name="check" size={15} /> {t('common.save')}
+            <Icon name="check" size={15} /> {m('Save', 'حفظ')}
           </Button>
           <Button
             type="button" variant="quiet" loading={seed.pending}
             onClick={() => seed.run()}
-            title="Adds a few rows titled Example, only if your lists are empty"
+            title={m(
+              'Adds a few rows titled Example, only if your lists are empty',
+              'يضيف بضعة أسطر معنونة بـ Example، وذلك فقط إن كانت قوائمك فارغة',
+            )}
           >
-            <Icon name="sparkle" size={15} /> Add example rows
+            <Icon name="sparkle" size={15} /> {m('Add example rows', 'أضف أسطر أمثلة')}
           </Button>
         </div>
       </form>
 
       <Note>
-        Your tasks, study, money and plans are yours alone: they are stored against your login, not
-        against the business, so no one else who can sign in to the company side can read them.
+        {m(
+          'Your tasks, study, money and plans are yours alone: they are stored against your login, not against the business, so no one else who can sign in to the company side can read them.',
+          'مهامك ودراستك ومالك وخططك لك وحدك: فهي محفوظة باسم حسابك لا باسم الأعمال، فلا يستطيع أحد ممن يدخلون جانب الشركة قراءتها.',
+        )}
       </Note>
     </>
   );

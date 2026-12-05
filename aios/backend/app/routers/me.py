@@ -34,7 +34,7 @@ from ..personal import money as money_engine
 from ..personal import planner, study
 from ..personal import tasks as task_engine
 from ..personal.runner import AgentPaused, PersonalAgentError, run_agent
-from ..personal.team import KNOWN_TOOLS, TEAM, TEAM_BY_SLUG
+from ..personal.team import ARABIC, KNOWN_TOOLS, KNOWN_TOOLS_AR, TEAM, TEAM_BY_SLUG
 from ..security import audit
 
 router = APIRouter(prefix="/me", tags=["personal"])
@@ -142,6 +142,8 @@ class RunIn(BaseModel):
     request: str = Field(default="", max_length=4000)
     payload: dict = Field(default_factory=dict)
     narrate: bool = True
+    # The language this answer is written in. Omitted, the profile decides.
+    locale: str | None = Field(default=None, pattern="^(en|ar)$")
 
 
 class AgentPatch(BaseModel):
@@ -190,13 +192,15 @@ def _task_out(t: PersonalTask) -> dict:
 # the brief
 # ---------------------------------------------------------------------------
 @router.get("/brief")
-def get_brief(db: Db, me: Me, on: date | None = None):
+def get_brief(db: Db, me: Me, on: date | None = None,
+              lang: str | None = Query(default=None, pattern="^(en|ar)$")):
     """Everything the Chief of Staff reads, computed. No model is called here."""
     _ensure_installed(db, me)
+    lang = lang or planner.get_profile(db, me.id).locale or "en"
     data = brief_engine.assemble(
-        db, user_id=me.id, business_id=me.business_id, today=on
+        db, user_id=me.id, business_id=me.business_id, today=on, locale=lang
     )
-    data["narrative"] = brief_engine.narrate(data)
+    data["narrative"] = brief_engine.narrate(data, locale=lang)
     data["narrative_simulated"] = True
     db.commit()
     return data
@@ -216,17 +220,23 @@ def get_week(db: Db, me: Me):
 # plan
 # ---------------------------------------------------------------------------
 @router.get("/plan")
-def get_plan(db: Db, me: Me, on: date | None = None):
-    st = study.study_state(db, me.id, today=on)
-    plan = planner.build_plan(db, me.id, plan_date=on, study_minutes_due=st["due_minutes"])
+def get_plan(db: Db, me: Me, on: date | None = None,
+             lang: str | None = Query(default=None, pattern="^(en|ar)$")):
+    st = study.study_state(db, me.id, today=on, locale=lang)
+    plan = planner.build_plan(
+        db, me.id, plan_date=on, study_minutes_due=st["due_minutes"], locale=lang
+    )
     db.commit()
     return plan
 
 
 @router.post("/plan/rebuild")
-def rebuild_plan(db: Db, me: Me, on: date | None = None):
-    st = study.study_state(db, me.id, today=on)
-    plan = planner.build_plan(db, me.id, plan_date=on, study_minutes_due=st["due_minutes"])
+def rebuild_plan(db: Db, me: Me, on: date | None = None,
+                 lang: str | None = Query(default=None, pattern="^(en|ar)$")):
+    st = study.study_state(db, me.id, today=on, locale=lang)
+    plan = planner.build_plan(
+        db, me.id, plan_date=on, study_minutes_due=st["due_minutes"], locale=lang
+    )
     planner.save_plan(db, me.id, plan)
     db.commit()
     return plan
@@ -348,8 +358,8 @@ def delete_goal(goal_id: str, db: Db, me: Me):
 # study
 # ---------------------------------------------------------------------------
 @router.get("/study")
-def get_study(db: Db, me: Me):
-    return study.study_state(db, me.id)
+def get_study(db: Db, me: Me, lang: str | None = Query(default=None, pattern="^(en|ar)$")):
+    return study.study_state(db, me.id, locale=lang or planner.get_profile(db, me.id).locale)
 
 
 @router.post("/study/subjects", status_code=status.HTTP_201_CREATED)
@@ -467,9 +477,11 @@ def list_sessions(db: Db, me: Me, days: int = Query(default=30, ge=1, le=365)):
 # money
 # ---------------------------------------------------------------------------
 @router.get("/money")
-def get_money(db: Db, me: Me):
+def get_money(db: Db, me: Me, lang: str | None = Query(default=None, pattern="^(en|ar)$")):
     money_engine.roll_due_commitments(db, me.id)
-    state = money_engine.money_state(db, me.id)
+    state = money_engine.money_state(
+        db, me.id, locale=lang or planner.get_profile(db, me.id).locale
+    )
     db.commit()
     return state
 
@@ -578,11 +590,14 @@ def delete_commitment(commitment_id: str, db: Db, me: Me):
 # business bridge
 # ---------------------------------------------------------------------------
 @router.get("/business")
-def get_business(db: Db, me: Me):
+def get_business(db: Db, me: Me,
+                 lang: str | None = Query(default=None, pattern="^(en|ar)$")):
+    lang = lang or planner.get_profile(db, me.id).locale or "en"
     if me.business_id is None:
         return {"configured": False, "data_quality": "unavailable",
-                "note": "This account is not attached to a business."}
-    snap = business_bridge.business_snapshot(db, me.business_id)
+                "note": ("هذا الحساب غير مرتبط بأي عمل." if lang == "ar"
+                         else "This account is not attached to a business.")}
+    snap = business_bridge.business_snapshot(db, me.business_id, locale=lang)
     snap["configured"] = True
     return snap
 
@@ -605,12 +620,21 @@ def get_team(db: Db, me: Me):
             {
                 "slug": d.slug, "name": d.name, "name_ar": d.name_ar, "area": d.area,
                 "role_title": d.role_title, "role_title_ar": d.role_title_ar,
-                "does": d.does, "runs_when": d.runs_when,
-                "tools": [{"key": t, "what": KNOWN_TOOLS.get(t, "")} for t in d.tools],
+                "does": d.does, "does_ar": ARABIC[d.slug]["does"],
+                "runs_when": d.runs_when, "runs_when_ar": ARABIC[d.slug]["runs_when"],
+                "tools": [
+                    {
+                        "key": t,
+                        "what": KNOWN_TOOLS.get(t, ""),
+                        "what_ar": KNOWN_TOOLS_AR.get(t, ""),
+                    }
+                    for t in d.tools
+                ],
                 "needs_provider_for": (
                     "writing the draft" if d.slug == "admin-assistant"
                     else "explaining and quizzing" if d.slug == "tutor" else "the wording only"
                 ),
+                "needs_provider_for_ar": ARABIC[d.slug]["needs_provider_for"],
                 "enabled": row.enabled if row else True,
                 "status": row.status if row else "idle",
                 "runs_total": row.runs_total if row else 0,
@@ -649,7 +673,7 @@ async def run_personal_agent(slug: str, body: RunIn, request: Request, db: Db, m
     try:
         result = await run_agent(
             db, user=me, slug=slug, request=body.request, payload=body.payload,
-            business_id=me.business_id, narrate=body.narrate,
+            business_id=me.business_id, narrate=body.narrate, locale=body.locale,
         )
     except AgentPaused as exc:
         db.rollback()

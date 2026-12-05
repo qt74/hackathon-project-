@@ -63,16 +63,20 @@ def _profile_dict(p) -> dict:
 # ---------------------------------------------------------------------------
 def compute(
     db: Session, *, slug: str, user_id: uuid.UUID, business_id: uuid.UUID | None,
-    payload: dict | None = None,
+    payload: dict | None = None, locale: str = "en",
 ) -> dict:
     payload = payload or {}
 
     if slug == "chief-of-staff":
-        return brief_engine.assemble(db, user_id=user_id, business_id=business_id)
+        return brief_engine.assemble(
+            db, user_id=user_id, business_id=business_id, locale=locale
+        )
 
     if slug == "day-planner":
-        st = study.study_state(db, user_id)
-        plan = planner.build_plan(db, user_id, study_minutes_due=st["due_minutes"])
+        st = study.study_state(db, user_id, locale=locale)
+        plan = planner.build_plan(
+            db, user_id, study_minutes_due=st["due_minutes"], locale=locale
+        )
         planner.save_plan(db, user_id, plan)
         return plan
 
@@ -83,12 +87,12 @@ def compute(
         return {
             "week": planner.build_week(db, user_id),
             "tasks": task_engine.triage(db, user_id),
-            "study": study.study_state(db, user_id),
-            "money": money_engine.money_state(db, user_id),
+            "study": study.study_state(db, user_id, locale=locale),
+            "money": money_engine.money_state(db, user_id, locale=locale),
         }
 
     if slug == "study-coach":
-        return study.study_state(db, user_id)
+        return study.study_state(db, user_id, locale=locale)
 
     if slug == "tutor":
         topic_id = payload.get("topic_id")
@@ -136,7 +140,7 @@ def compute(
 
     if slug == "money-keeper":
         money_engine.roll_due_commitments(db, user_id)
-        return money_engine.money_state(db, user_id)
+        return money_engine.money_state(db, user_id, locale=locale)
 
     if slug == "admin-assistant":
         task_id = payload.get("task_id")
@@ -168,8 +172,9 @@ def compute(
 # ---------------------------------------------------------------------------
 # Offline narration — composed from the computed facts, never invented.
 # ---------------------------------------------------------------------------
-def offline_envelope(agent: PersonalAgentDef, computed: dict) -> dict:
-    summary = _offline_summary(agent, computed)
+def offline_envelope(agent: PersonalAgentDef, computed: dict, locale: str = "en") -> dict:
+    ar = (locale or "en").lower().startswith("ar")
+    summary = _offline_summary(agent, computed, locale)
     return {
         "summary": summary,
         "confidence": 0.0,
@@ -179,6 +184,11 @@ def offline_envelope(agent: PersonalAgentDef, computed: dict) -> dict:
         "delegations": [],
         "metrics_observed": [],
         "data_gaps": [
+            (
+                "لم يُضبط أي مفتاح لمزوّد ذكاء اصطناعي، فلم يكتب أي نموذج لغوي شيئاً "
+                "هنا. الأرقام محسوبة من بياناتك، والجمل مركّبة من الأرقام نفسها."
+            )
+            if ar else
             "No AI provider key is configured, so nothing here was written by a "
             "language model. The figures are computed from your own data; the "
             "sentences are composed from those same figures."
@@ -187,7 +197,9 @@ def offline_envelope(agent: PersonalAgentDef, computed: dict) -> dict:
     }
 
 
-def _offline_summary(agent: PersonalAgentDef, c: dict) -> str:
+def _offline_summary(agent: PersonalAgentDef, c: dict, locale: str = "en") -> str:
+    if (locale or "en").lower().startswith("ar"):
+        return _offline_summary_ar(agent, c)
     slug = agent.slug
     if slug == "chief-of-staff":
         return brief_engine.narrate(c)
@@ -291,6 +303,7 @@ async def run_agent(
     payload: dict | None = None,
     business_id: uuid.UUID | None = None,
     narrate: bool = True,
+    locale: str | None = None,
 ) -> dict:
     definition = TEAM_BY_SLUG.get(slug)
     if definition is None:
@@ -327,9 +340,14 @@ async def run_agent(
     row.status = "working"
     db.flush()
 
+    # The language is the one asked for, else the one on your profile. It
+    # decides the wording only: the computed facts are identical either way.
+    lang = (locale or planner.get_profile(db, user.id).locale or "en").lower()
+
     try:
         computed = compute(
-            db, slug=slug, user_id=user.id, business_id=business_id, payload=payload
+            db, slug=slug, user_id=user.id, business_id=business_id, payload=payload,
+            locale=lang,
         )
     except PersonalAgentError:
         row.status = "failed"
@@ -369,12 +387,12 @@ async def run_agent(
             # A provider failure falls back to the computed answer rather than
             # failing the run: the facts are the valuable part.
             error = f"{type(exc).__name__}: {exc}"[:300]
-            envelope = offline_envelope(definition, computed)
+            envelope = offline_envelope(definition, computed, lang)
             envelope["data_gaps"].append(
                 f"The AI provider call failed, so this is the computed answer only. {error}"
             )
     else:
-        envelope = offline_envelope(definition, computed)
+        envelope = offline_envelope(definition, computed, lang)
 
     if cost > 0 and business_id is not None:
         budget.record(
@@ -424,3 +442,93 @@ async def run_agent(
         "latency_ms": run.latency_ms,
         "error": error,
     }
+
+
+def _offline_summary_ar(agent: PersonalAgentDef, c: dict) -> str:
+    """The same summaries in Arabic, composed from the same computed facts."""
+    slug = agent.slug
+    if slug == "chief-of-staff":
+        return brief_engine.narrate(c, locale="ar")
+    if slug == "day-planner":
+        s = c.get("stats", {})
+        return (
+            f"جُدولت {s.get('tasks_scheduled', 0)} مهمة خلال "
+            f"{s.get('planned_minutes', 0)} دقيقة، حول {s.get('committed_minutes', 0)} "
+            f"دقيقة من المواعيد الثابتة، ويبقى {s.get('free_minutes_left', 0)} دقيقة حرة. "
+            + (
+                f"نحو {s.get('overflow_minutes')} دقيقة لن تُنجز اليوم: "
+                f"{s.get('tasks_unscheduled')} مهمة بلا وقت، و"
+                f"{s.get('tasks_started_not_finished', 0)} مهمة تبدأ فقط."
+                if s.get("overflow_minutes") else "كل ما هو مفتوح يتسع في اليوم."
+            )
+        )
+    if slug == "task-keeper":
+        return (
+            f"{c.get('open_total', 0)} مهمة مفتوحة: {len(c.get('inbox', []))} في صندوق "
+            f"الوارد، و{len(c.get('overdue', []))} متأخرة، و{len(c.get('stale', []))} "
+            f"راكدة، و{len(c.get('oversized', []))} أكبر من أن تكون مهمة واحدة، و"
+            f"{len(c.get('blocked', []))} متوقفة."
+        )
+    if slug == "week-planner":
+        w = c.get("week", {})
+        return (
+            f"الأسبوع حتى {w.get('end')} محجوز بنسبة {w.get('load_pct')}% "
+            f"({w.get('booked_minutes')} من {w.get('capacity_minutes')} دقيقة)، مع "
+            f"{w.get('overdue_count', 0)} بنداً متأخراً و"
+            f"{len(w.get('goals_adrift', []))} هدفاً بلا أي مهمة."
+        )
+    if slug == "study-coach":
+        return (
+            f"{c.get('due_count', 0)} موضوعاً مستحقاً للمراجعة، نحو "
+            f"{c.get('due_minutes', 0)} دقيقة. أنجزت {c.get('minutes_this_week', 0)} من "
+            f"{c.get('weekly_target_minutes', 0)} دقيقة مستهدفة هذا الأسبوع. "
+            f"التتابع الحالي: {c.get('study_streak_days', 0)} يوماً."
+        )
+    if slug == "tutor":
+        t = c.get("topic", {})
+        if t.get("notes_present"):
+            return (
+                f"لا يوجد نموذج لغوي مضبوط، فلا يمكن شرح «{t.get('name')}» أو اختبارك فيه "
+                f"هنا. ملاحظاتك عليه موجودة في المرفق، وتقييم استرجاعك ما زال يحرّك "
+                f"موعد المراجعة."
+            )
+        return (
+            f"لا يوجد نموذج لغوي مضبوط ولا ملاحظات محفوظة عن «{t.get('name')}»، فلا شيء "
+            f"يُدرَّس منه. أضف ملاحظات للموضوع، أو اضبط مفتاح مزوّد."
+        )
+    if slug == "business-manager":
+        if c.get("error"):
+            return f"تعذّرت قراءة الأعمال: {c['error']}"
+        comp = c.get("competitive", {})
+        return (
+            f"لدى إيليجانت بيبي {c.get('flag_count', 0)} ملاحظة من فحص صحتها، و"
+            f"{len(c.get('approvals_waiting', []))} موافقة تنتظرك"
+            + (
+                f"، وتتخلف بـ {comp.get('gap')} نقطة عن {comp.get('leader_name')} "
+                f"في درجة التنافسية"
+                if comp.get("gap") is not None else ""
+            )
+            + f". أُضيفت {len(c.get('tasks_created', []))} منها إلى صندوق واردك."
+        )
+    if slug == "money-keeper":
+        bits = [f"صُرف {c.get('month_to_date_qar', 0):,.2f} ريال هذا الشهر"]
+        if c.get("budget_qar"):
+            bits.append(f"{c.get('budget_used_pct')}% من الموازنة")
+        else:
+            bits.append("لا موازنة شهرية مضبوطة، فلا شيء يُقاس عليه")
+        if c.get("due_soon"):
+            bits.append(f"{c.get('due_soon_total_qar', 0):,.2f} ريال مستحقة خلال أسبوعين")
+        if c.get("overdue"):
+            bits.append(f"{len(c['overdue'])} دفعة متأخرة")
+        return "؛ ".join(bits) + "."
+    if slug == "admin-assistant":
+        return (
+            "لا يوجد نموذج لغوي مضبوط، فلم تُكتب أي مسودة. الصياغة هي العمل الوحيد هنا "
+            "الذي يحتاج نموذجاً فعلاً — اضبط مفتاح مزوّد ثم اطلب مرة أخرى."
+        )
+    if slug == "routine-keeper":
+        return (
+            f"{c.get('count', 0)} روتيناً مسجلاً، و{len(c.get('lapsed', []))} متوقفاً، و"
+            f"{len(c.get('rolled_forward', []))} رُحّل إلى موعده التالي."
+        )
+    return "حُسب. لم يُستدعَ أي نموذج لغوي."

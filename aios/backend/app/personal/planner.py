@@ -51,40 +51,50 @@ def get_profile(db: Session, user_id: uuid.UUID) -> PersonalProfile:
     return row
 
 
-def score_task(t: PersonalTask, *, today: date, goal_ids: set[uuid.UUID]) -> tuple[float, list[str]]:
+def _ar(locale: str | None) -> bool:
+    """Arabic is chosen by the caller; the arithmetic above it never changes."""
+    return (locale or "en").lower().startswith("ar")
+
+
+def score_task(t: PersonalTask, *, today: date, goal_ids: set[uuid.UUID],
+               locale: str = "en") -> tuple[float, list[str]]:
     """Why this task is near the top. The reasons travel with the score, so
-    the plan can always answer 'why is this first?'."""
+    the plan can always answer 'why is this first?' — in the language asked
+    for, from the same arithmetic either way."""
+    ar = (locale or "en").lower().startswith("ar")
     reasons: list[str] = []
     score = float(PRIORITY_WEIGHT.get(t.priority, 30))
-    reasons.append(f"priority {t.priority}")
+    reasons.append(f"الأولوية {t.priority}" if ar else f"priority {t.priority}")
 
     if t.due_at is not None:
         due_local = t.due_at.date()
         days = (due_local - today).days
         if days < 0:
             score += 120
-            reasons.append(f"overdue by {abs(days)} day(s)")
+            reasons.append(
+                f"متأخرة {abs(days)} يوماً" if ar else f"overdue by {abs(days)} day(s)"
+            )
         elif days == 0:
             score += 80
-            reasons.append("due today")
+            reasons.append("مستحقة اليوم" if ar else "due today")
         elif days == 1:
             score += 40
-            reasons.append("due tomorrow")
+            reasons.append("مستحقة غداً" if ar else "due tomorrow")
         elif days <= 7:
             score += 20
-            reasons.append(f"due in {days} days")
+            reasons.append(f"مستحقة بعد {days} أيام" if ar else f"due in {days} days")
     if t.status == "doing":
         score += 25
-        reasons.append("already started")
+        reasons.append("بدأت بالفعل" if ar else "already started")
     if t.goal_id and t.goal_id in goal_ids:
         score += 15
-        reasons.append("serves an active goal")
+        reasons.append("تخدم هدفاً نشطاً" if ar else "serves an active goal")
 
     age_days = (datetime.now(timezone.utc) - t.created_at).days
     if age_days >= 3:
         bump = min(20, age_days)
         score += bump
-        reasons.append(f"waiting {age_days} day(s)")
+        reasons.append(f"تنتظر {age_days} يوماً" if ar else f"waiting {age_days} day(s)")
     return score, reasons
 
 
@@ -113,9 +123,11 @@ def build_plan(
     plan_date: date | None = None,
     include_study_block: bool = True,
     study_minutes_due: int = 0,
+    locale: str | None = None,
 ) -> dict:
     """Compute one day. Pure read; nothing is written here."""
     profile = get_profile(db, user_id)
+    locale = locale or profile.locale or "en"
     tz = tzinfo_for(profile)
     today = plan_date or datetime.now(tz).date()
 
@@ -195,12 +207,19 @@ def build_plan(
                     {
                         "kind": "study",
                         "task_id": None,
-                        "title": f"Study — {reserved_study} min of revision due",
+                        "title": (
+                            f"دراسة — {reserved_study} دقيقة مراجعة مستحقة"
+                            if _ar(locale) else
+                            f"Study — {reserved_study} min of revision due"
+                        ),
                         "area": "study",
                         "start": s.isoformat(),
                         "end": e.isoformat(),
                         "minutes": reserved_study,
-                        "why": ["topics are due for review today"],
+                        "why": [
+                            "مواضيع مستحقة للمراجعة اليوم" if _ar(locale)
+                            else "topics are due for review today"
+                        ],
                     }
                 )
                 f[0] = e
@@ -211,7 +230,7 @@ def build_plan(
 
     scored = []
     for t in candidates:
-        sc, why = score_task(t, today=today, goal_ids=goal_ids)
+        sc, why = score_task(t, today=today, goal_ids=goal_ids, locale=locale)
         scored.append((sc, why, t))
     scored.sort(key=lambda x: (-x[0], x[2].created_at))
 
@@ -227,7 +246,8 @@ def build_plan(
         if is_rest_day and t.priority not in ("p0", "p1"):
             unscheduled.append(
                 {"task_id": str(t.id), "title": t.title, "area": t.area,
-                 "minutes": need, "reason": "today is a rest day"}
+                 "minutes": need,
+                 "reason": "اليوم يوم راحة" if _ar(locale) else "today is a rest day"}
             )
             continue
 
@@ -276,7 +296,10 @@ def build_plan(
                 {
                     "task_id": str(t.id), "title": t.title, "area": t.area,
                     "minutes": need, "priority": t.priority,
-                    "reason": "no free slot long enough is left today",
+                    "reason": (
+                        "لم تبقَ فترة حرة طويلة بما يكفي اليوم"
+                        if _ar(locale) else "no free slot long enough is left today"
+                    ),
                 }
             )
 
@@ -309,6 +332,12 @@ def build_plan(
             "tasks_unscheduled": len(unscheduled),
         },
         "method": (
+            "تُقيَّم المهام بالأولوية وقرب الموعد النهائي وهل بدأت فعلاً وهل تخدم هدفاً "
+            "نشطاً وكم انتظرت. ثم تُوضع في الفجوات التي تتركها مواعيدك الثابتة، والعمل "
+            "الثقيل أولاً في نافذة تركيزك. والمهمة الأكبر من فترة تركيز واحدة تبدأ ولا "
+            "تنتهي، ويُحتسب باقيها في «الدقائق غير المنجزة». وما لا يتسع له الوقت أصلاً "
+            "يُذكر ولا يُحذف."
+            if _ar(locale) else
             "Tasks are scored on priority, how close the deadline is, whether they are "
             "already started, whether they serve an active goal, and how long they have "
             "been waiting. They are then placed into the gaps left by your fixed "

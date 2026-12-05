@@ -135,7 +135,13 @@ def due_topics(db: Session, user_id: uuid.UUID, *, today: date | None = None,
     return out[:limit]
 
 
-def study_state(db: Session, user_id: uuid.UUID, *, today: date | None = None) -> dict:
+def _ar(locale: str | None) -> bool:
+    """Arabic is chosen by the caller; the numbers above it never change."""
+    return (locale or "en").lower().startswith("ar")
+
+
+def study_state(db: Session, user_id: uuid.UUID, *, locale: str = "en",
+                today: date | None = None) -> dict:
     today = today or datetime.now(timezone.utc).date()
     subjects = db.scalars(
         select(StudySubject).where(
@@ -205,10 +211,17 @@ def study_state(db: Session, user_id: uuid.UUID, *, today: date | None = None) -
         )[:10],
         "data_quality": "actual" if subjects else "unavailable",
         "note": (
-            "Review dates are computed with an SM-2 style rule from your own review "
-            "history. No subject, topic or date here was generated."
-            if subjects else
-            "No subjects recorded yet, so there is nothing to schedule."
+            (
+                "مواعيد المراجعة محسوبة بقاعدة من نوع SM-2 من سجل مراجعاتك أنت. "
+                "لم تُولَّد أي مادة أو موضوع أو تاريخ هنا."
+                if subjects else
+                "لا مواد مسجلة بعد، فلا شيء يُجدول."
+            ) if _ar(locale) else (
+                "Review dates are computed with an SM-2 style rule from your own review "
+                "history. No subject, topic or date here was generated."
+                if subjects else
+                "No subjects recorded yet, so there is nothing to schedule."
+            )
         ),
     }
 

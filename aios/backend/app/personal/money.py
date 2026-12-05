@@ -70,7 +70,12 @@ def roll_due_commitments(db: Session, user_id: uuid.UUID, *, today: date | None 
     return rolled
 
 
-def money_state(db: Session, user_id: uuid.UUID, *, today: date | None = None,
+def _ar(locale: str | None) -> bool:
+    """Arabic is chosen by the caller; the numbers above it never change."""
+    return (locale or "en").lower().startswith("ar")
+
+
+def money_state(db: Session, user_id: uuid.UUID, *, locale: str = "en", today: date | None = None,
                 horizon_days: int = 14) -> dict:
     today = today or datetime.now(timezone.utc).date()
     month_start = today.replace(day=1)
@@ -155,6 +160,9 @@ def money_state(db: Session, user_id: uuid.UUID, *, today: date | None = None,
         "projected_month_end_qar": projected,
         "projection_data_quality": "estimate",
         "projection_method": (
+            f"{round(daily_rate, 2)} ريال يومياً حتى الآن هذا الشهر، على مدى "
+            f"{days_in_month} يوماً. يفترض أن بقية الشهر تشبه ما مضى منه."
+            if _ar(locale) else
             f"{round(daily_rate, 2)} QAR a day so far this month, over {days_in_month} days. "
             f"It assumes the rest of the month looks like the part you have had."
         ),
@@ -166,6 +174,9 @@ def money_state(db: Session, user_id: uuid.UUID, *, today: date | None = None,
         "due_soon_total_qar": round(sum(d["amount_qar"] for d in due_soon), 2),
         "data_quality": "actual",
         "note": (
+            "المجاميع هي حاصل جمع المصروفات التي سجّلتها. لا شيء يُستورد من بنك: "
+            "ما لم يُدخَل هنا لا يُحسب."
+            if _ar(locale) else
             "Totals are sums of the expenses you recorded. Nothing is imported from a "
             "bank: if it is not entered here, it is not counted."
         ),

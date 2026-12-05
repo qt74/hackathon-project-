@@ -795,9 +795,12 @@ export interface TeamMember {
   role_title: string;
   role_title_ar: string;
   does: string[];
+  does_ar: string[];
   runs_when: string;
-  tools: Array<{ key: string; what: string }>;
+  runs_when_ar: string;
+  tools: Array<{ key: string; what: string; what_ar: string }>;
   needs_provider_for: string;
+  needs_provider_for_ar: string;
   enabled: boolean;
   status: string;
   runs_total: number;

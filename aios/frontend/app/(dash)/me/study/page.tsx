@@ -13,13 +13,6 @@ import { useI18n } from '@/lib/i18n';
 import type { AgentRunResult, StudyState } from '@/lib/types';
 import { useAction, useApi } from '@/lib/useApi';
 
-const RECALLS: Array<{ key: string; label: string; hint: string }> = [
-  { key: 'again', label: 'Again', hint: 'Could not recall it — back to tomorrow' },
-  { key: 'hard', label: 'Hard', hint: 'Got there slowly' },
-  { key: 'good', label: 'Good', hint: 'Recalled it' },
-  { key: 'easy', label: 'Easy', hint: 'Instant' },
-];
-
 interface Topic {
   id: string; name: string; notes: string | null; confidence: number; reps: number;
   lapses: number; ease: number; interval_days: number; next_review_on: string | null;
@@ -27,8 +20,8 @@ interface Topic {
 }
 
 export default function StudyPage() {
-  const { formatNumber } = useI18n();
-  const study = useApi<StudyState>('/me/study');
+  const { m, locale, formatNumber } = useI18n();
+  const study = useApi<StudyState>(`/me/study?lang=${locale}`);
   const sessions = useApi<{ series: Array<{ x: string; y: number }>; total_minutes: number; sessions: number }>(
     '/me/study/sessions?days=30',
   );
@@ -40,6 +33,13 @@ export default function StudyPage() {
   const [newTopic, setNewTopic] = useState('');
   const [minutes, setMinutes] = useState(15);
   const [said, setSaid] = useState<string | null>(null);
+
+  const RECALLS = [
+    { key: 'again', label: m('Again', 'مرة أخرى'), hint: m('Could not recall it — back to tomorrow', 'لم تتذكره — يعود للغد') },
+    { key: 'hard', label: m('Hard', 'صعب'), hint: m('Got there slowly', 'وصلت إليه ببطء') },
+    { key: 'good', label: m('Good', 'جيد'), hint: m('Recalled it', 'تذكرته') },
+    { key: 'easy', label: m('Easy', 'سهل'), hint: m('Instant', 'فوراً') },
+  ];
 
   const reload = () => { study.reload(); sessions.reload(); topics.reload(); };
 
@@ -63,7 +63,10 @@ export default function StudyPage() {
       `/me/study/topics/${topicId}/review`,
       { recall, minutes: Number(minutes) },
     );
-    setSaid(`Next review in ${res.interval_days} day(s), on ${res.next_review_on}. Computed from your answer history, not chosen.`);
+    setSaid(m(
+      `Next review in ${res.interval_days} day(s), on ${res.next_review_on}. Computed from your answer history, not chosen.`,
+      `المراجعة القادمة بعد ${res.interval_days} يوماً، في ${res.next_review_on}. محسوبة من سجل إجاباتك، لا مُختارة.`,
+    ));
     reload();
   });
   const dropTopic = useAction(async (id: string) => {
@@ -71,7 +74,7 @@ export default function StudyPage() {
     reload();
   });
   const askCoach = useAction(async () => {
-    const res = await post<AgentRunResult>('/me/team/study-coach/run', {});
+    const res = await post<AgentRunResult>('/me/team/study-coach/run', { locale });
     setSaid(res.envelope.summary);
   });
 
@@ -82,12 +85,15 @@ export default function StudyPage() {
   return (
     <>
       <PageHead
-        title="Study"
-        subtitle="Revision dates are computed from how well you recalled each topic — the interval grows when you get it right and resets when you do not."
+        title={m('Study', 'الدراسة')}
+        subtitle={m(
+          'Revision dates are computed from how well you recalled each topic — the interval grows when you get it right and resets when you do not.',
+          'مواعيد المراجعة محسوبة من مدى تذكّرك لكل موضوع — تتسع المدة حين تصيب وتُصفَّر حين تخطئ.',
+        )}
         right={
           <Button variant="primary" loading={askCoach.pending} onClick={() => askCoach.run()}>
             <Icon name="book" size={15} />
-            Ask the Study Coach
+            {m('Ask the Study Coach', 'اسأل مدرّب الدراسة')}
           </Button>
         }
       />
@@ -97,30 +103,47 @@ export default function StudyPage() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         <Card>
-          <CardHead title="Where you stand" right={<QualityTag quality={s.data_quality} />} />
+          <CardHead title={m('Where you stand', 'أين أنت')} right={<QualityTag quality={s.data_quality} />} />
           <dl className="px-5 py-3">
-            <KeyValue label="Due now">{s.due_count} topic(s) · {s.due_minutes} min</KeyValue>
-            <KeyValue label="This week">
-              {formatNumber(s.minutes_this_week)} of {formatNumber(s.weekly_target_minutes)} min
+            <KeyValue label={m('Due now', 'مستحق الآن')}>
+              {m(`${s.due_count} topic(s) · ${s.due_minutes} min`,
+                 `${s.due_count} موضوعاً · ${s.due_minutes} دقيقة`)}
             </KeyValue>
-            <KeyValue label="Streak">{s.study_streak_days} day(s)</KeyValue>
-            <KeyValue label="Shaky topics">{s.shaky_topics.length}</KeyValue>
+            <KeyValue label={m('This week', 'هذا الأسبوع')}>
+              {m(`${formatNumber(s.minutes_this_week)} of ${formatNumber(s.weekly_target_minutes)} min`,
+                 `${formatNumber(s.minutes_this_week)} من ${formatNumber(s.weekly_target_minutes)} دقيقة`)}
+            </KeyValue>
+            <KeyValue label={m('Streak', 'التتابع')}>
+              {m(`${s.study_streak_days} day(s)`, `${s.study_streak_days} يوماً`)}
+            </KeyValue>
+            <KeyValue label={m('Shaky topics', 'مواضيع غير راسخة')}>
+              {formatNumber(s.shaky_topics.length)}
+            </KeyValue>
           </dl>
           <p className="px-5 pb-4 text-xs text-ink-3">{s.note}</p>
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHead title="Minutes studied, last 30 days" subtitle="From the sessions you recorded." />
+          <CardHead
+            title={m('Minutes studied, last 30 days', 'دقائق الدراسة، آخر 30 يوماً')}
+            subtitle={m('From the sessions you recorded.', 'من الجلسات التي سجّلتها.')}
+          />
           <div className="px-3 pb-4 pt-2">
             {sessions.data?.series.length ? (
               <LineChart
-                series={[{ name: 'Minutes', points: sessions.data.series.map((p) => ({ x: p.x, y: p.y })) }]}
+                series={[{
+                  name: m('Minutes', 'دقائق'),
+                  points: sessions.data.series.map((p) => ({ x: p.x, y: p.y })),
+                }]}
                 height={200}
-                formatValue={(n: number) => `${n}m`}
+                formatValue={(n: number) => m(`${n}m`, `${n} د`)}
               />
             ) : (
               <p className="px-2 py-10 text-sm text-ink-3">
-                No study sessions recorded yet. Review a topic below and this fills in.
+                {m(
+                  'No study sessions recorded yet. Review a topic below and this fills in.',
+                  'لا جلسات دراسة مسجلة بعد. راجع موضوعاً بالأسفل وسيمتلئ هذا.',
+                )}
               </p>
             )}
           </div>
@@ -129,15 +152,18 @@ export default function StudyPage() {
 
       <Card className="mt-5">
         <CardHead
-          title="Due for revision"
-          subtitle="Each one is here because its computed next-review date has arrived."
-          right={<Badge tone={s.due_count ? 'warning' : 'good'}>{s.due_count}</Badge>}
+          title={m('Due for revision', 'مستحق للمراجعة')}
+          subtitle={m(
+            'Each one is here because its computed next-review date has arrived.',
+            'كل موضوع هنا لأن موعد مراجعته المحسوب قد حان.',
+          )}
+          right={<Badge tone={s.due_count ? 'warning' : 'good'}>{formatNumber(s.due_count)}</Badge>}
         />
         {s.due.length ? (
           <>
             <div className="flex items-center gap-3 border-b border-line px-5 py-3">
               <label className="text-xs text-ink-3" htmlFor="study-minutes">
-                Minutes spent on this review
+                {m('Minutes spent on this review', 'الدقائق التي قضيتها في هذه المراجعة')}
               </label>
               <div className="w-24">
                 <Input
@@ -153,9 +179,15 @@ export default function StudyPage() {
                     <div className="min-w-0">
                       <p className="text-sm text-ink">{d.name}</p>
                       <p className="mt-0.5 text-xs text-ink-3">
-                        {d.subject} · confidence {d.confidence}/5 · {d.reps} review(s)
-                        {d.lapses ? ` · ${d.lapses} lapse(s)` : ''}
-                        {d.never_reviewed ? ' · never reviewed' : d.overdue_days !== null ? ` · ${d.overdue_days}d overdue` : ''}
+                        {d.subject} ·{' '}
+                        {m(`confidence ${d.confidence}/5`, `الثقة ${d.confidence}/5`)} ·{' '}
+                        {m(`${d.reps} review(s)`, `${d.reps} مراجعة`)}
+                        {d.lapses ? m(` · ${d.lapses} lapse(s)`, ` · ${d.lapses} انتكاسة`) : ''}
+                        {d.never_reviewed
+                          ? m(' · never reviewed', ' · لم تُراجَع قط')
+                          : d.overdue_days !== null
+                            ? m(` · ${d.overdue_days}d overdue`, ` · متأخرة ${d.overdue_days} يوماً`)
+                            : ''}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -174,13 +206,16 @@ export default function StudyPage() {
             </ul>
           </>
         ) : (
-          <Empty>Nothing is due today.</Empty>
+          <Empty>{m('Nothing is due today.', 'لا شيء مستحق اليوم.')}</Empty>
         )}
       </Card>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHead title="Subjects" subtitle="Pick one to manage its topics." />
+          <CardHead
+            title={m('Subjects', 'المواد')}
+            subtitle={m('Pick one to manage its topics.', 'اختر مادة لإدارة مواضيعها.')}
+          />
           {s.subjects.length ? (
             <ul className="divide-y divide-line">
               {s.subjects.map((sub) => (
@@ -194,14 +229,17 @@ export default function StudyPage() {
                       {sub.name}
                       {sub.days_to_exam !== null ? (
                         <Badge tone={sub.days_to_exam <= 14 ? 'serious' : 'info'}>
-                          exam in {sub.days_to_exam}d
+                          {m(`exam in ${sub.days_to_exam}d`, `الاختبار بعد ${sub.days_to_exam} يوماً`)}
                         </Badge>
                       ) : null}
-                      {sub.due_now ? <Badge tone="warning">{sub.due_now} due</Badge> : null}
+                      {sub.due_now ? (
+                        <Badge tone="warning">{m(`${sub.due_now} due`, `${sub.due_now} مستحق`)}</Badge>
+                      ) : null}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-3">
-                      {sub.topics} topic(s) · {sub.topics_shaky} shaky ·{' '}
-                      {sub.minutes_this_week}/{sub.weekly_target_minutes} min this week
+                      {m(`${sub.topics} topic(s) · ${sub.topics_shaky} shaky`,
+                         `${sub.topics} موضوعاً · ${sub.topics_shaky} غير راسخ`)}{' '}
+                      · {sub.minutes_this_week}/{sub.weekly_target_minutes} {m('min this week', 'دقيقة هذا الأسبوع')}
                       {sub.target_met_pct !== null ? ` (${sub.target_met_pct}%)` : ''}
                     </p>
                   </div>
@@ -210,29 +248,31 @@ export default function StudyPage() {
               ))}
             </ul>
           ) : (
-            <Empty>No subjects yet. Add one on the right.</Empty>
+            <Empty>{m('No subjects yet. Add one on the right.', 'لا مواد بعد. أضف واحدة بالجانب.')}</Empty>
           )}
         </Card>
 
         <Card>
-          <CardHead title="Add a subject" />
+          <CardHead title={m('Add a subject', 'أضف مادة')} />
           <form
             className="space-y-4 px-5 py-4"
             onSubmit={(e) => { e.preventDefault(); if (newSubject.name.trim()) addSubject.run(); }}
           >
-            <Field label="Name">
+            <Field label={m('Name', 'الاسم')}>
               <Input value={newSubject.name} required
                      onChange={(e) => setNewSubject({ ...newSubject, name: e.target.value })} />
             </Field>
-            <Field label="Exam date (optional)">
+            <Field label={m('Exam date (optional)', 'تاريخ الاختبار (اختياري)')}>
               <Input type="date" value={newSubject.exam_date}
                      onChange={(e) => setNewSubject({ ...newSubject, exam_date: e.target.value })} />
             </Field>
-            <Field label="Weekly target, minutes">
+            <Field label={m('Weekly target, minutes', 'الهدف الأسبوعي بالدقائق')}>
               <Input type="number" min={0} max={3000} step={30} value={newSubject.weekly_target_minutes}
                      onChange={(e) => setNewSubject({ ...newSubject, weekly_target_minutes: Number(e.target.value) })} />
             </Field>
-            <Button type="submit" variant="primary" loading={addSubject.pending}>Add subject</Button>
+            <Button type="submit" variant="primary" loading={addSubject.pending}>
+              {m('Add subject', 'أضف المادة')}
+            </Button>
           </form>
         </Card>
       </div>
@@ -240,18 +280,26 @@ export default function StudyPage() {
       {subjectId && topics.data ? (
         <Card className="mt-5">
           <CardHead
-            title={`Topics in ${topics.data.subject.name}`}
-            subtitle="Interval and ease are the computed state of your recall for each topic."
-            right={<Button size="sm" variant="quiet" onClick={() => setSubjectId(null)}>Close</Button>}
+            title={m(`Topics in ${topics.data.subject.name}`, `مواضيع ${topics.data.subject.name}`)}
+            subtitle={m(
+              'Interval and ease are the computed state of your recall for each topic.',
+              'المدة ومعامل السهولة هما الحالة المحسوبة لتذكّرك لكل موضوع.',
+            )}
+            right={
+              <Button size="sm" variant="quiet" onClick={() => setSubjectId(null)}>
+                {m('Close', 'إغلاق')}
+              </Button>
+            }
           />
           <form
             className="flex items-end gap-2 border-b border-line px-5 py-3"
             onSubmit={(e) => { e.preventDefault(); if (newTopic.trim()) addTopic.run(); }}
           >
             <div className="flex-1">
-              <Field label="Add a topic">
+              <Field label={m('Add a topic', 'أضف موضوعاً')}>
                 <Input value={newTopic} onChange={(e) => setNewTopic(e.target.value)}
-                       placeholder="Chapter 4 — pricing elasticity" required />
+                       placeholder={m('Chapter 4 — pricing elasticity', 'الفصل 4 — مرونة التسعير')}
+                       required />
               </Field>
             </div>
             <Button type="submit" variant="primary" loading={addTopic.pending}>
@@ -265,20 +313,27 @@ export default function StudyPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-ink">{tp.name}</p>
                     <p className="mt-0.5 text-xs text-ink-3">
-                      confidence {tp.confidence}/5 · interval {tp.interval_days}d · ease{' '}
-                      {tp.ease.toFixed(2)} · {tp.reps} review(s)
-                      {tp.lapses ? ` · ${tp.lapses} lapse(s)` : ''}
-                      {tp.next_review_on ? ` · next ${tp.next_review_on}` : ' · never reviewed'}
+                      {m(`confidence ${tp.confidence}/5`, `الثقة ${tp.confidence}/5`)} ·{' '}
+                      {m(`interval ${tp.interval_days}d`, `المدة ${tp.interval_days} يوماً`)} ·{' '}
+                      {m(`ease ${tp.ease.toFixed(2)}`, `السهولة ${tp.ease.toFixed(2)}`)} ·{' '}
+                      {m(`${tp.reps} review(s)`, `${tp.reps} مراجعة`)}
+                      {tp.lapses ? m(` · ${tp.lapses} lapse(s)`, ` · ${tp.lapses} انتكاسة`) : ''}
+                      {tp.next_review_on
+                        ? m(` · next ${tp.next_review_on}`, ` · التالية ${tp.next_review_on}`)
+                        : m(' · never reviewed', ' · لم تُراجَع قط')}
                     </p>
                   </div>
-                  <Button size="sm" variant="quiet" title="Delete" onClick={() => dropTopic.run(tp.id)}>
+                  <Button
+                    size="sm" variant="quiet" title={m('Delete', 'حذف')}
+                    onClick={() => dropTopic.run(tp.id)}
+                  >
                     <Icon name="trash" size={14} />
                   </Button>
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>No topics yet in this subject.</Empty>
+            <Empty>{m('No topics yet in this subject.', 'لا مواضيع في هذه المادة بعد.')}</Empty>
           )}
         </Card>
       ) : null}

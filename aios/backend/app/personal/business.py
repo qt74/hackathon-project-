@@ -21,8 +21,13 @@ FLAG_AREA = "business"
 DEDUPE_WINDOW_DAYS = 14
 
 
-def business_snapshot(db: Session, business_id: uuid.UUID) -> dict:
-    """What the company already knows, summarised for one person to read."""
+def business_snapshot(db: Session, business_id: uuid.UUID, *, locale: str = "en") -> dict:
+    """What the company already knows, summarised for one person to read.
+
+    ``locale`` words the note only. The flags themselves are the company
+    engine's own statements, shown verbatim with their evidence: translating
+    them here would put words the analysis never produced beside its numbers.
+    """
     from ..tools import competitive
     from ..tools.analysis import business_health
 
@@ -80,6 +85,10 @@ def business_snapshot(db: Session, business_id: uuid.UUID) -> dict:
         "has_open_company_work": bool(open_tasks),
         "data_quality": "actual",
         "note": (
+            "مقروء من نظام الشركة. تحمل الأرقام وسم الجودة نفسه الذي تحمله بيانات "
+            "الأعمال — وتبقى الصفوف التوضيحية موسومة كذلك. وتُعرض ملاحظات التحليل "
+            "بنصها الإنجليزي كما أنتجها محرّك الشركة، مع دليلها."
+            if (locale or "en").lower().startswith("ar") else
             "Read from the company OS. Figures carry whatever quality label the "
             "business data has — demonstration rows stay labelled as such."
         ),

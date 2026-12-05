@@ -131,3 +131,34 @@ such. A key changes:
   cannot be computed offline: without a key it says so instead of inventing an
   explanation;
 - the **Admin Assistant's** drafts, for the same reason.
+
+## Arabic
+
+The personal workspace is bilingual front and back. Switching the language in
+the top bar switches every page, mirrors the layout to RTL, and changes what
+the backend composes, not only what the browser labels.
+
+- **Composed, not translated.** Every sentence the backend writes — the
+  morning brief, each attention line and its evidence, the reasons beside each
+  planned block, the planner's own explanation of its method, all ten
+  assistants' offline summaries and their data gaps — is built in Arabic from
+  exactly the same computed numbers as the English one. There is no
+  translation step and no language model in the path, so the two languages can
+  state the same facts or neither does.
+- **How to ask for it.** Every read endpoint under `/api/me` takes
+  `?lang=en|ar`, and `POST /api/me/team/{slug}/run` takes `"locale"` in its
+  body. Omit it and the language on your profile is used.
+- **Latin digits in Arabic.** The frontend formats with `ar-QA-u-nu-latn`, so
+  `5` stays `5` rather than becoming `٥`. The backend composes its sentences
+  with Latin digits, and a card that mixed the two numeral systems would read
+  as a bug.
+- **Both languages or neither.** `validate_team()` fails if an assistant has
+  no Arabic, if its Arabic lists a different number of things than its
+  English, or if a tool is described in one language only — so an assistant
+  cannot quietly ship half-translated.
+- **The one English surface.** On *My business*, the flag statements and their
+  evidence come from the company OS's own analysis modules and are shown
+  verbatim (``revenue`` is down 4.4% on the prior period). Rewriting them here
+  would put sentences the analysis never produced beside its numbers, so the
+  Arabic note on that page says plainly that they are the engine's own
+  English. Everything else on the page is Arabic.

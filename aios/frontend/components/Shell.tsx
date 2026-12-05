@@ -29,7 +29,7 @@ interface ApprovalsHead {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { t, locale, toggleLocale, formatMoney } = useI18n();
+  const { t, m, locale, toggleLocale, formatMoney } = useI18n();
   const { theme, setTheme } = useTheme();
   const [user, setUser] = useState<Me | null>(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -137,7 +137,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="hidden items-center gap-2 border-s border-line ps-3 md:flex">
               <div className="text-end">
                 <p className="text-xs font-medium text-ink">{user?.full_name || user?.email}</p>
-                <p className="text-[11px] uppercase tracking-wide text-ink-3">{user?.role}</p>
+                <p className="text-[11px] uppercase tracking-wide text-ink-3">
+                  {user ? t(`role.${user.role}`, user.role) : null}
+                </p>
               </div>
               <Button size="sm" variant="quiet" onClick={signOut}>
                 {t('auth.signOut')}
@@ -219,12 +221,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="mt-6 rounded-xl border border-line p-3">
             <p className="flex items-center gap-2 text-xs font-medium text-ink">
               <Dot color={health.data?.ok ? 'var(--status-good)' : 'var(--status-critical)'} pulse={health.data?.ok} />
-              {health.data?.ok ? 'Backend connected' : 'Backend unreachable'}
+              {health.data?.ok
+                ? m('Backend connected', 'الخادم متصل')
+                : m('Backend unreachable', 'تعذّر الوصول إلى الخادم')}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-ink-3">
               {health.data?.providers_configured?.length
-                ? `Providers: ${health.data.providers_configured.join(', ')}`
-                : 'Deterministic engine only — no provider key configured.'}
+                ? `${m('Providers', 'المزوّدون')}: ${health.data.providers_configured.join(locale === 'ar' ? '، ' : ', ')}`
+                : m(
+                    'Deterministic engine only — no provider key configured.',
+                    'المحرّك الحسابي فقط — لم يتم إعداد مفتاح أي مزوّد.',
+                  )}
             </p>
           </div>
         </nav>

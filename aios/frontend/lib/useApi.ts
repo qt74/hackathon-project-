@@ -21,29 +21,36 @@ export function useApi<T>(path: string | null, refreshMs = 0): ApiState<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(Boolean(path));
-  const alive = useRef(true);
+  // Which request is the current one. Every call takes a ticket on the way out
+  // and may only write its answer if no later call has started meanwhile.
+  // Without this, switching the language races: `?lang=en` is fired on the
+  // first render, `?lang=ar` a moment later, and whichever the network returns
+  // last wins — which is how an Arabic page ended up with an English
+  // paragraph on it.
+  const generation = useRef(0);
 
   const load = useCallback(async () => {
     if (!path) return;
+    const ticket = ++generation.current;
     try {
       const res = await get<T>(path);
-      if (!alive.current) return;
+      if (ticket !== generation.current) return;
       setData(res);
       setError(null);
     } catch (e) {
-      if (!alive.current) return;
+      if (ticket !== generation.current) return;
       setError(e instanceof ApiError ? e : new ApiError(0, String(e)));
     } finally {
-      if (alive.current) setLoading(false);
+      if (ticket === generation.current) setLoading(false);
     }
   }, [path]);
 
   useEffect(() => {
-    alive.current = true;
     setLoading(Boolean(path));
     load();
     return () => {
-      alive.current = false;
+      // Nothing in flight may write once this effect is torn down.
+      generation.current += 1;
     };
   }, [load, path]);
 
