@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+.env.local
+
+# The repository root ignores package.json / package-lock.json; this app needs
+# both committed, so they are re-included here.
+!package.json
+!package-lock.json
