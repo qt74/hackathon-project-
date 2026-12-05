@@ -756,10 +756,15 @@ def put_profile(body: ProfileIn, db: Db, me: Me):
 
 
 @router.post("/setup")
-def setup(db: Db, me: Me, with_examples: bool = Query(default=False)):
-    """Install the team, and optionally a small set of clearly-labelled examples."""
+def setup(db: Db, me: Me, with_examples: bool = Query(default=False),
+          lang: str | None = Query(default=None, pattern="^(en|ar)$")):
+    """Install the team, and optionally a small set of clearly-labelled examples.
+
+    The examples are written in ``lang`` — the language on your profile unless
+    you ask for another — because they are the system's words, not yours.
+    """
     res = install_mod.install(db, me)
     if with_examples:
-        res["starter"] = install_mod.starter_content(db, me)
+        res["starter"] = install_mod.starter_content(db, me, locale=lang)
     db.commit()
     return res

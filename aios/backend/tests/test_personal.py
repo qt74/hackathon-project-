@@ -11,6 +11,7 @@ import asyncio
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import select
 
 from app.models import (
     PersonalExpense,
@@ -652,3 +653,25 @@ def test_the_business_bridge_says_in_arabic_that_its_flags_stay_english(clean_db
     assert not any("؀" <= ch <= "ۿ" for ch in en["note"])
     assert any("؀" <= ch <= "ۿ" for ch in ar["note"])
     assert "بنصها الإنجليزي" in ar["note"]
+
+
+def test_the_example_rows_are_written_in_the_language_you_chose(clean_db, personal):
+    """Rows the system writes follow the language; rows you write never do.
+
+    An Arabic workspace that starts with English example rows is a workspace
+    half-translated, so `starter_content` composes its own words in both
+    languages — the same rows, the same shape, the same labels.
+    """
+    from app.personal.install import starter_content
+
+    ar = starter_content(clean_db, personal, locale="ar")
+    assert ar["tasks"] == 4 and ar["topics"] == 2
+    assert ar["locale"] == "ar"
+
+    titles = [t.title for t in clean_db.scalars(
+        select(PersonalTask).where(PersonalTask.user_id == personal.id)
+    ).all()]
+    assert titles, "the starter rows should exist"
+    assert all(any("؀" <= ch <= "ۿ" for ch in t) for t in titles)
+    # Still obviously examples, in either language.
+    assert all(t.startswith("توضيحي") for t in titles)

@@ -51,7 +51,7 @@ export default function MeSettingsPage() {
   });
   const seed = useAction(async () => {
     const res = await post<{ starter?: Record<string, number | string> }>(
-      '/me/setup?with_examples=true', {},
+      `/me/setup?with_examples=true&lang=${locale}`, {},
     );
     const starter = res.starter ?? {};
     if (typeof starter.skipped === 'string') {

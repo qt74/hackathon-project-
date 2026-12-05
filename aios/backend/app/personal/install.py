@@ -67,9 +67,63 @@ def install(db: Session, user: User) -> dict:
     }
 
 
-def starter_content(db: Session, user: User) -> dict:
+# The example rows, in both languages. These are the system's own words, not
+# yours, so they follow the language you chose — an Arabic workspace that
+# starts with English rows is a workspace half-translated. Your own rows are
+# never touched by the language switch: they are what you typed.
+_STARTER = {
+    "en": {
+        "goal_title": "Example goal — replace this with a real one",
+        "goal_why": "Shows how a goal pulls tasks and the weekly review together.",
+        "goal_measure": "Replace with how you will know it is done",
+        "created_note": "Example row created at setup.",
+        "tasks": [
+            ("Example — set your hours, rest day and study target",
+             "Open Settings in the personal workspace. The planner is only as good as this."),
+            ("Example — add your real tasks and delete these", None),
+            ("Example — add a subject and a few topics to study", None),
+            ("Example — enter this month's bills so nothing is missed", None),
+        ],
+        "subject": "Example subject",
+        "subject_note": "Example row created at setup. Rename it or delete it.",
+        "topics": ("Example topic — never reviewed, so it is due today",
+                   "Example topic — rename or delete"),
+        "topic_note": "Add your own notes here; the Tutor teaches from them.",
+        "commitment": "Example monthly bill",
+        "expense_note": "Example expense created at setup — delete it.",
+        "note": "Every row created here is labelled as an example.",
+    },
+    "ar": {
+        "goal_title": "هدف توضيحي — استبدله بهدف حقيقي",
+        "goal_why": "يوضّح كيف يجمع الهدف بين المهام ومراجعة الأسبوع.",
+        "goal_measure": "اكتب هنا كيف ستعرف أنه أُنجز",
+        "created_note": "صف توضيحي أُنشئ عند الإعداد.",
+        "tasks": [
+            ("توضيحي — اضبط ساعاتك ويوم راحتك وهدف دراستك",
+             "افتح «كيف يسير يومي». لا يكون المخطِّط أفضل مما تضعه هنا."),
+            ("توضيحي — أضف مهامك الحقيقية واحذف هذه", None),
+            ("توضيحي — أضف مادة وبعض المواضيع للدراسة", None),
+            ("توضيحي — أدخل فواتير هذا الشهر حتى لا يفوتك شيء", None),
+        ],
+        "subject": "مادة توضيحية",
+        "subject_note": "صف توضيحي أُنشئ عند الإعداد. غيّر اسمه أو احذفه.",
+        "topics": ("موضوع توضيحي — لم يُراجَع قط، فهو مستحق اليوم",
+                   "موضوع توضيحي — غيّر اسمه أو احذفه"),
+        "topic_note": "اكتب ملاحظاتك هنا؛ المعلّم يشرح منها.",
+        "commitment": "فاتورة شهرية توضيحية",
+        "expense_note": "مصروف توضيحي أُنشئ عند الإعداد — احذفه.",
+        "note": "كل صف أُنشئ هنا موسوم بأنه توضيحي.",
+    },
+}
+
+
+def starter_content(db: Session, user: User, *, locale: str | None = None) -> dict:
     """A small, obviously-labelled starting set so the workspace is not an
-    empty shell on day one. Everything written here says it is an example."""
+    empty shell on day one. Everything written here says it is an example.
+
+    The rows are written in ``locale`` — the language on the profile unless one
+    is given — because they are the system's words, not yours.
+    """
     counts = {"tasks": 0, "goals": 0, "subjects": 0, "topics": 0,
               "commitments": 0, "expenses": 0}
     existing = db.scalar(
@@ -80,28 +134,34 @@ def starter_content(db: Session, user: User) -> dict:
 
     now = datetime.now(timezone.utc)
     today = now.date()
+    if locale is None:
+        profile = db.scalars(
+            select(PersonalProfile).where(PersonalProfile.user_id == user.id)
+        ).first()
+        locale = (profile.locale if profile else None) or user.locale or "en"
+    words = _STARTER["ar" if str(locale).lower().startswith("ar") else "en"]
 
     goal = PersonalGoal(
-        user_id=user.id, title="Example goal — replace this with a real one",
-        why="Shows how a goal pulls tasks and the weekly review together.",
+        user_id=user.id, title=words["goal_title"],
+        why=words["goal_why"],
         area="life", horizon="month", target_date=today + timedelta(days=30),
-        measure="Replace with how you will know it is done",
-        progress_note="Example row created at setup.",
+        measure=words["goal_measure"],
+        progress_note=words["created_note"],
     )
     db.add(goal)
     db.flush()
     counts["goals"] = 1
 
+    shape = [
+        ("life", "p1", 10, now + timedelta(hours=8), "todo"),
+        ("life", "p1", 15, now + timedelta(days=1), "todo"),
+        ("study", "p2", 20, now + timedelta(days=2), "inbox"),
+        ("money", "p2", 20, now + timedelta(days=3), "inbox"),
+    ]
     seeds = [
-        ("Example — set your hours, rest day and study target", "life", "p1", 10,
-         now + timedelta(hours=8), "todo",
-         "Open Settings in the personal workspace. The planner is only as good as this."),
-        ("Example — add your real tasks and delete these", "life", "p1", 15,
-         now + timedelta(days=1), "todo", None),
-        ("Example — add a subject and a few topics to study", "study", "p2", 20,
-         now + timedelta(days=2), "inbox", None),
-        ("Example — enter this month's bills so nothing is missed", "money", "p2", 20,
-         now + timedelta(days=3), "inbox", None),
+        (title, area, priority, minutes, due, status, notes)
+        for (title, notes), (area, priority, minutes, due, status)
+        in zip(words["tasks"], shape, strict=True)
     ]
     for title, area, priority, minutes, due, status, notes in seeds:
         db.add(
@@ -115,40 +175,39 @@ def starter_content(db: Session, user: User) -> dict:
         counts["tasks"] += 1
 
     subject = StudySubject(
-        user_id=user.id, name="Example subject", code="EX-101",
+        user_id=user.id, name=words["subject"], code="EX-101",
         exam_date=today + timedelta(days=45), weekly_target_minutes=180,
-        notes="Example row created at setup. Rename it or delete it.",
+        notes=words["subject_note"],
     )
     db.add(subject)
     db.flush()
     counts["subjects"] = 1
-    for name in ("Example topic — never reviewed, so it is due today",
-                 "Example topic — rename or delete"):
+    for name in words["topics"]:
         db.add(
             StudyTopic(
                 user_id=user.id, subject_id=subject.id, name=name,
-                notes="Add your own notes here; the Tutor teaches from them.",
+                notes=words["topic_note"],
             )
         )
         counts["topics"] += 1
 
     db.add(
         RecurringCommitment(
-            user_id=user.id, name="Example monthly bill", amount_qar=200,
+            user_id=user.id, name=words["commitment"], amount_qar=200,
             cadence="monthly", category="bills",
-            next_due_on=today + timedelta(days=9), note="Example row created at setup.",
+            next_due_on=today + timedelta(days=9), note=words["created_note"],
         )
     )
     counts["commitments"] = 1
     db.add(
         PersonalExpense(
             user_id=user.id, occurred_on=today, amount_qar=45, category="food",
-            note="Example expense created at setup — delete it.",
+            note=words["expense_note"],
         )
     )
     counts["expenses"] = 1
     db.flush()
-    return {**counts, "note": "Every row created here is labelled as an example."}
+    return {**counts, "locale": locale, "note": words["note"]}
 
 
 def install_for_all(db: Session) -> dict:
