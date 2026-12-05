@@ -15,8 +15,11 @@ here.
   by `require_role`. Money, agent permissions, approvals and system settings
   are `owner` only.
 - `POST /api/auth/bootstrap` creates the first owner and then refuses
-  forever. Set `ALLOW_BOOTSTRAP_OWNER=false` once that account exists; the
-  security scan reports it as `high` while it is still on.
+  forever. It is **off by default** (`ALLOW_BOOTSTRAP_OWNER=false`), because
+  while it is on anyone who can reach the API can claim that account. The
+  ordinary first setup never needs it: `scripts/manage.py init` writes the
+  owner straight to the database. If you do switch it on, the security scan
+  reports it as `high` until you switch it back off.
 - Login failures are audited (`auth.login_failed`), with the IP, and show up
   in `GET /api/audit`.
 

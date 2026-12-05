@@ -37,7 +37,12 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default="dev-only-insecure-secret-change-me", repr=False)
     jwt_algorithm: str = "HS256"
     access_token_ttl_minutes: int = 12 * 60
-    allow_bootstrap_owner: bool = True
+    # Off unless deliberately switched on. While it is on, anyone who can reach
+    # the API can claim the first owner account, so the safe state is the
+    # default state. `scripts/manage.py init` creates the owner directly
+    # against the database and does not need this, so the ordinary first setup
+    # never turns it on at all.
+    allow_bootstrap_owner: bool = False
 
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 

@@ -61,6 +61,22 @@ def test_me_returns_the_owner_and_never_the_password_hash(client, business, auth
     assert "password" not in str(b).lower()
 
 
+def test_owner_bootstrap_is_off_unless_someone_turns_it_on():
+    """The safe state is the default state.
+
+    While the bootstrap route is enabled, anyone who can reach the API can
+    claim the first owner account. The ordinary first setup goes through
+    `scripts/manage.py init`, which writes to the database directly, so
+    nothing needs this switched on — and a missing environment variable must
+    therefore mean off, not on.
+    """
+    from app.config import Settings
+
+    # The declared default, not whatever this test session happens to export:
+    # the question is what an operator gets when they say nothing at all.
+    assert Settings.model_fields["allow_bootstrap_owner"].default is False
+
+
 def test_bootstrap_is_refused_once_an_owner_exists(client, business):
     r = client.post(
         "/api/auth/bootstrap",

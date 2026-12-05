@@ -17,8 +17,10 @@ HS256, signed with `JWT_SECRET`, and expire after
 `ACCESS_TOKEN_TTL_MINUTES` (12 hours by default).
 
 `POST /api/auth/bootstrap` creates the first owner. It is refused once any
-owner exists and refused entirely when `ALLOW_BOOTSTRAP_OWNER=false`, which is
-the correct setting for every environment after setup.
+owner exists, and refused entirely when `ALLOW_BOOTSTRAP_OWNER=false` — which
+is the default, and the correct setting for every environment. Create the
+owner with `scripts/manage.py init` instead; it does not go through this
+route.
 
 ### Roles
 

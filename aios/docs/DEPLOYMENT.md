@@ -79,7 +79,8 @@ Before anything is reachable from the internet:
 
 1. `ENV=prod`, `DEBUG=false` — the app refuses to start otherwise.
 2. `JWT_SECRET` set to 32+ random bytes (`openssl rand -hex 32`).
-3. `ALLOW_BOOTSTRAP_OWNER=false` once the owner account exists.
+3. `ALLOW_BOOTSTRAP_OWNER=false` — the default; leave it alone unless you
+   must create the owner over HTTP, then turn it off again at once.
 4. `CORS_ORIGINS` listing exact origins. Never `*`.
 5. TLS terminating in front of both services.
 6. `HARD_STOP_ON_BUDGET=true`, with limits you are comfortable with.
