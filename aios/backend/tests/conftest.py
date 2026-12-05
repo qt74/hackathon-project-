@@ -112,3 +112,22 @@ def owner_token(client, business):
 @pytest.fixture()
 def auth(owner_token):
     return {"Authorization": f"Bearer {owner_token}"}
+
+
+@pytest.fixture()
+def owner_user(clean_db, business):
+    """The bootstrapped owner, as a User row — the personal workspace is scoped
+    to a user, not to a business."""
+    from app.models import User
+
+    return clean_db.query(User).filter_by(email="owner@example.com").first()
+
+
+@pytest.fixture()
+def personal(clean_db, owner_user):
+    """The owner with their ten personal agents installed, and nothing else."""
+    from app.personal.install import install
+
+    install(clean_db, owner_user)
+    clean_db.flush()
+    return owner_user

@@ -115,6 +115,29 @@ after a reconnect; nothing on screen is decorative.
 | `POST` | `/api/weaknesses/{weakness_id}/approve` | Approve Weakness |
 | `POST` | `/api/weaknesses/{weakness_id}/reject` | Reject Weakness |
 
+### me — your own workspace
+
+Thirty-one endpoints under `/api/me`, every one scoped to the signed-in user
+rather than to a business. The ten personal agents install themselves on first
+use. Highlights:
+
+| | |
+|---|---|
+| `GET /me/brief` | The morning brief: plan, top three, what needs you, study, money, business, and the narration |
+| `GET /me/review` · `GET /me/week` | Today measured against its plan · the week ahead with its load |
+| `GET /me/plan` · `POST /me/plan/rebuild` | Today's plan · build it again from the current tasks |
+| `GET|POST /me/tasks`, `PATCH|DELETE /me/tasks/{id}`, `GET /me/tasks/triage` | Your list, and what needs sorting |
+| `GET|POST /me/goals`, `DELETE /me/goals/{id}` | Goals, and which have nothing open on them |
+| `GET /me/study`, subjects, topics, `POST /me/study/topics/{id}/review` | Spaced revision: the next date is computed from your answer, never chosen |
+| `GET /me/money`, expenses, commitments, `POST /me/money/commitments/{id}/paid` | What you spent, what is due, what you confirmed paying |
+| `GET /me/business` | The company read one way: flags with evidence, the competitive gap, approvals waiting |
+| `GET /me/team`, `PATCH /me/team/{slug}`, `POST /me/team/{slug}/run`, `GET /me/runs` | The ten assistants and every run with its cost |
+| `GET|PUT /me/profile` · `POST /me/setup` | Your hours, zone, rest days and budget · install the team, optionally with labelled examples |
+
+A personal agent asked for a forbidden tool (`money.transfer`, `email.send`,
+`message.send`, `business.write`, `secrets.read`, `system.exec`,
+`agents.edit_permissions`) is refused before anything else happens.
+
 ### operations
 
 | Method | Path | What it does |

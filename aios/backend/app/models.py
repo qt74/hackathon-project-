@@ -701,4 +701,285 @@ class Setting(Base, PKMixin):
     __table_args__ = (UniqueConstraint("business_id", "key", name="uq_setting_key"),)
 
 
+
+# ==========================================================================
+# Personal workspace
+#
+# A second workspace that sits beside the company. Everything here is scoped
+# to a **user**, not a business: this is one person's day, study, money and
+# admin, and no agent of the company reads it. The one deliberate bridge is
+# the business: the personal Business Manager reads the company's own health
+# check and turns it into things the owner should actually do.
+# ==========================================================================
+class UserScopedMixin:
+    @staticmethod
+    def _user() -> Any:
+        return mapped_column(
+            UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False, index=True,
+        )
+
+
+class PersonalProfile(Base, PKMixin):
+    """How this person's day actually works. The planner is useless without it."""
+
+    __tablename__ = "personal_profiles"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    display_name: Mapped[str | None] = mapped_column(String(120))
+    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Qatar")
+    locale: Mapped[str] = mapped_column(String(8), default="en")
+    # Local clock, 24h. The planner never schedules outside these hours.
+    day_start: Mapped[str] = mapped_column(String(5), default="08:00")
+    day_end: Mapped[str] = mapped_column(String(5), default="22:00")
+    deep_work_start: Mapped[str | None] = mapped_column(String(5), default="09:00")
+    deep_work_end: Mapped[str | None] = mapped_column(String(5), default="12:00")
+    focus_block_minutes: Mapped[int] = mapped_column(Integer, default=50)
+    break_minutes: Mapped[int] = mapped_column(Integer, default=10)
+    study_minutes_target: Mapped[int] = mapped_column(Integer, default=90)
+    # 0 = Monday .. 6 = Sunday. Qatar's working week starts Sunday.
+    rest_days: Mapped[list] = mapped_column(JSONB, default=lambda: [4])
+    monthly_budget_qar: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    preferences: Mapped[dict] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (UniqueConstraint("user_id", name="uq_personal_profile_user"),)
+
+
+class PersonalAgent(Base, PKMixin):
+    """One of the personal team. Data plus a prompt, executed on demand."""
+
+    __tablename__ = "personal_agents"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    slug: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    name_ar: Mapped[str | None] = mapped_column(String(120))
+    role_title: Mapped[str] = mapped_column(String(200), default="")
+    area: Mapped[str] = mapped_column(String(16), default="life")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String(24), default="idle")
+    tools: Mapped[list] = mapped_column(JSONB, default=list)
+    runs_total: Mapped[int] = mapped_column(Integer, default=0)
+    runs_failed: Mapped[int] = mapped_column(Integer, default=0)
+    cost_total_qar: Mapped[float] = mapped_column(Numeric(14, 4), default=0)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "slug", name="uq_personal_agent_slug"),
+        CheckConstraint(
+            "status in ('idle','working','reviewing','waiting_approval','completed',"
+            "'failed','paused','disabled')",
+            name="ck_personal_agent_status",
+        ),
+    )
+
+
+class PersonalAgentRun(Base, PKMixin):
+    __tablename__ = "personal_agent_runs"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    agent_slug: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    trigger: Mapped[str] = mapped_column(String(24), default="manual")
+    status: Mapped[str] = mapped_column(String(24), default="running")
+    provider: Mapped[str | None] = mapped_column(String(32))
+    model: Mapped[str | None] = mapped_column(String(80))
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False)
+    input: Mapped[dict] = mapped_column(JSONB, default=dict)
+    output: Mapped[dict | None] = mapped_column(JSONB)
+    computed: Mapped[dict] = mapped_column(JSONB, default=dict)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    cost_qar: Mapped[float] = mapped_column(Numeric(14, 4), default=0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PersonalTask(Base, PKMixin):
+    __tablename__ = "personal_tasks"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    area: Mapped[str] = mapped_column(String(16), default="life", index=True)
+    # A task starts accepted: you wrote it down, so it is yours to do. "inbox"
+    # is reserved for work something else proposed (an agent, the business
+    # bridge), which waits for you before it can take a slot in your day.
+    status: Mapped[str] = mapped_column(String(16), default="todo", index=True)
+    priority: Mapped[str] = mapped_column(String(4), default="p2")
+    energy: Mapped[str] = mapped_column(String(8), default="medium")
+    estimate_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    actual_minutes: Mapped[int | None] = mapped_column(Integer)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # A fixed commitment the planner must schedule around rather than move.
+    fixed_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    scheduled_on: Mapped[datetime | None] = mapped_column(Date, index=True)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("personal_tasks.id", ondelete="CASCADE"), index=True
+    )
+    goal_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("personal_goals.id", ondelete="SET NULL")
+    )
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("study_subjects.id", ondelete="SET NULL")
+    )
+    # daily | weekly:<0-6> | monthly:<1-28> | None
+    recurrence: Mapped[str | None] = mapped_column(String(24))
+    source: Mapped[str] = mapped_column(String(24), default="owner")
+    origin_agent: Mapped[str | None] = mapped_column(String(64))
+    blocked_reason: Mapped[str | None] = mapped_column(Text)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('inbox','todo','doing','blocked','done','dropped')",
+            name="ck_personal_task_status",
+        ),
+        CheckConstraint(
+            "area in ('life','study','business','money','admin','health')",
+            name="ck_personal_task_area",
+        ),
+        Index("ix_personal_task_open", "user_id", "status", "due_at"),
+    )
+
+
+class PersonalGoal(Base, PKMixin):
+    __tablename__ = "personal_goals"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    why: Mapped[str | None] = mapped_column(Text)
+    area: Mapped[str] = mapped_column(String(16), default="life")
+    horizon: Mapped[str] = mapped_column(String(16), default="month")
+    target_date: Mapped[datetime | None] = mapped_column(Date)
+    measure: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    progress_note: Mapped[str | None] = mapped_column(Text)
+
+
+class StudySubject(Base, PKMixin):
+    __tablename__ = "study_subjects"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    name_ar: Mapped[str | None] = mapped_column(String(160))
+    code: Mapped[str | None] = mapped_column(String(32))
+    exam_date: Mapped[datetime | None] = mapped_column(Date)
+    weekly_target_minutes: Mapped[int] = mapped_column(Integer, default=180)
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    notes: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_study_subject_name"),)
+
+
+class StudyTopic(Base, PKMixin):
+    """One reviewable piece of a subject, with its spaced-repetition state.
+
+    Intervals are computed by an SM-2 style rule in Python — deterministic,
+    free, and identical with or without an AI provider.
+    """
+
+    __tablename__ = "study_topics"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    subject_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("study_subjects.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[int] = mapped_column(Integer, default=0)      # 0-5, self-rated
+    ease: Mapped[float] = mapped_column(Numeric(4, 2), default=2.5)  # SM-2 ease factor
+    interval_days: Mapped[int] = mapped_column(Integer, default=0)
+    reps: Mapped[int] = mapped_column(Integer, default=0)
+    lapses: Mapped[int] = mapped_column(Integer, default=0)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_review_on: Mapped[datetime | None] = mapped_column(Date, index=True)
+    status: Mapped[str] = mapped_column(String(16), default="learning")
+
+    __table_args__ = (
+        CheckConstraint("confidence between 0 and 5", name="ck_study_topic_confidence"),
+    )
+
+
+class StudySession(Base, PKMixin):
+    __tablename__ = "study_sessions"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("study_subjects.id", ondelete="CASCADE"), index=True
+    )
+    topic_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("study_topics.id", ondelete="SET NULL"), index=True
+    )
+    studied_on: Mapped[datetime] = mapped_column(Date, nullable=False, index=True)
+    minutes: Mapped[int] = mapped_column(Integer, default=0)
+    recall: Mapped[str | None] = mapped_column(String(8))   # again | hard | good | easy
+    score_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class PersonalExpense(Base, PKMixin):
+    __tablename__ = "personal_expenses"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    occurred_on: Mapped[datetime] = mapped_column(Date, nullable=False, index=True)
+    amount_qar: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    category: Mapped[str] = mapped_column(String(32), default="other", index=True)
+    note: Mapped[str | None] = mapped_column(String(300))
+    method: Mapped[str | None] = mapped_column(String(32))
+    commitment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("recurring_commitments.id", ondelete="SET NULL")
+    )
+
+
+class RecurringCommitment(Base, PKMixin):
+    """A bill, rent, subscription or standing payment — the things that are
+    only a problem when they are forgotten."""
+
+    __tablename__ = "recurring_commitments"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    amount_qar: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    cadence: Mapped[str] = mapped_column(String(16), default="monthly")
+    category: Mapped[str] = mapped_column(String(32), default="bills")
+    next_due_on: Mapped[datetime] = mapped_column(Date, nullable=False, index=True)
+    auto_pay: Mapped[bool] = mapped_column(Boolean, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    note: Mapped[str | None] = mapped_column(String(300))
+
+    __table_args__ = (
+        CheckConstraint(
+            "cadence in ('weekly','monthly','quarterly','yearly')",
+            name="ck_commitment_cadence",
+        ),
+    )
+
+
+class DailyPlan(Base, PKMixin):
+    """One computed day. Blocks are produced by the scheduler in
+    ``app.personal.planner`` — arithmetic, not a language model."""
+
+    __tablename__ = "daily_plans"
+
+    user_id: Mapped[uuid.UUID] = UserScopedMixin._user()
+    plan_date: Mapped[datetime] = mapped_column(Date, nullable=False, index=True)
+    blocks: Mapped[list] = mapped_column(JSONB, default=list)
+    unscheduled: Mapped[list] = mapped_column(JSONB, default=list)
+    stats: Mapped[dict] = mapped_column(JSONB, default=dict)
+    narrative: Mapped[str | None] = mapped_column(Text)
+    narrative_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+    review: Mapped[dict | None] = mapped_column(JSONB)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (UniqueConstraint("user_id", "plan_date", name="uq_daily_plan_date"),)
+
+
 ALL_TABLES = [m.__tablename__ for m in Base.__subclasses__()]

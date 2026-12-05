@@ -117,6 +117,32 @@ The language switch in the header flips the whole interface to Arabic with
 right-to-left layout, including the org map, numbers and dates. Agents have
 Arabic names and content assets carry a language.
 
+## Your own workspace
+
+The sidebar has a switch at the top: **Company** and **Me**. "Me" is yours —
+ten assistants that work on your day rather than the business: today's plan
+built from your real hours, your tasks and routines, your revision schedule,
+your spending and bills, and the handful of things the business needs from you.
+
+Three things to know before you lean on it:
+
+- **It will tell you what will not fit.** If your open work needs more hours
+  than the day holds, it says so in minutes rather than quietly slicing the
+  work. A long task that gets one block is marked *started only*, with the
+  remainder counted.
+- **The business side can only hand you a task.** The Business Manager reads
+  Elegant Baby and puts evidenced flags in your **inbox**. It never changes
+  anything in the business, and nothing it suggests enters your day until you
+  accept it.
+- **Your rows are yours.** They are stored against your login, not the
+  business, so another admin on the company side cannot read them.
+
+Set your hours in **How my day works** first — day start and end, your
+best-thinking window, rest days and, if you want the budget to mean anything,
+a monthly figure. Everything else is computed from those.
+
+The full account is in [PERSONAL.md](PERSONAL.md).
+
 ## Two rules worth keeping
 
 1. **Replace the demo data.** Decisions made on seeded samples are decisions

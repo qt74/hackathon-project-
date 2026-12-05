@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 
 import { clearSession, getToken, getUser, type Me } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { NAV } from '@/lib/nav';
+import { NAV, PERSONAL_NAV, workspaceFor } from '@/lib/nav';
 import { useTheme } from '@/lib/theme';
 import { useApi } from '@/lib/useApi';
 
@@ -34,6 +34,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Me | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(true);
+  // Which workspace you are in is decided by the URL, not by state: a link
+  // into either one lands you in the right place with the right sidebar.
+  const workspace = workspaceFor(path);
+  const groups = workspace === 'personal' ? PERSONAL_NAV : NAV;
 
   useEffect(() => {
     if (!getToken()) {
@@ -118,15 +122,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Icon name={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'gear'} size={15} />
             </Button>
 
-            <Button
-              size="sm"
-              variant="quiet"
-              onClick={() => setRailOpen((v) => !v)}
-              className="hidden xl:inline-flex"
-              title={t('nav.activity')}
-            >
-              <Icon name="pulse" size={15} />
-            </Button>
+            {workspace === 'company' ? (
+              <Button
+                size="sm"
+                variant="quiet"
+                onClick={() => setRailOpen((v) => !v)}
+                className="hidden xl:inline-flex"
+                title={t('nav.activity')}
+              >
+                <Icon name="pulse" size={15} />
+              </Button>
+            ) : null}
 
             <div className="hidden items-center gap-2 border-s border-line ps-3 md:flex">
               <div className="text-end">
@@ -145,12 +151,42 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {/* sidebar */}
         <nav
           className={cx(
-            'fixed inset-y-14 z-20 w-64 shrink-0 overflow-y-auto border-e border-line bg-surface px-3 py-4 transition-transform lg:static lg:inset-auto lg:block lg:h-[calc(100dvh-3.5rem)] lg:translate-x-0 scrollbar-thin',
-            navOpen ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full lg:translate-x-0',
+            'fixed inset-y-14 z-20 w-64 shrink-0 overflow-y-auto border-e border-line bg-surface px-3 py-4 transition-transform lg:static lg:inset-auto lg:block lg:h-[calc(100dvh-3.5rem)] scrollbar-thin',
+            // The drawer only slides away below lg. Scoping the off-screen
+            // transform to max-lg is what keeps it on screen on a desktop:
+            // `lg:translate-x-0` alone lost to `ltr:-translate-x-full`, which
+            // left the whole sidebar parked at x = -256.
+            navOpen
+              ? 'translate-x-0'
+              : 'max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full',
           )}
           style={{ insetInlineStart: 0 }}
         >
-          {NAV.map((group) => (
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1" role="tablist"
+               aria-label={t('ws.switch')}>
+            {([
+              { ws: 'personal', href: '/me', icon: 'user', key: 'ws.personal' },
+              { ws: 'company', href: '/command', icon: 'brain', key: 'ws.company' },
+            ] as const).map((o) => (
+              <Link
+                key={o.ws}
+                href={o.href}
+                role="tab"
+                aria-selected={workspace === o.ws}
+                className={cx(
+                  'flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition',
+                  workspace === o.ws
+                    ? 'bg-surface text-ink shadow-card'
+                    : 'text-ink-3 hover:text-ink-2',
+                )}
+              >
+                <Icon name={o.icon} size={14} />
+                {t(o.key)}
+              </Link>
+            ))}
+          </div>
+
+          {groups.map((group) => (
             <div key={group.key} className="mb-5">
               <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-3">
                 {t(group.key)}
@@ -203,7 +239,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">{children}</main>
 
-        {railOpen ? (
+        {/* The rail is the company's live activity feed. In the personal
+            workspace it would be someone else's news, so it is not shown. */}
+        {railOpen && workspace === 'company' ? (
           <aside className="hidden w-80 shrink-0 border-s border-line bg-surface xl:block">
             <div className="sticky top-14 h-[calc(100dvh-3.5rem)] overflow-hidden">
               <ActivityRail />

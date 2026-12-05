@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .db import db_health, init_schema, recover_stale_runs
-from .routers import auth, data, intel, ops, org, work
+from .routers import auth, data, intel, me, ops, org, work
 from .tools.registry import ApprovalRequired, NotConfigured, ToolDenied, ToolError
 
 log = logging.getLogger("aios")
@@ -151,7 +151,8 @@ def create_app() -> FastAPI:
             "emergency_stop": s2.emergency_stop,
         }
 
-    for r in (auth.router, org.router, work.router, intel.router, data.router, ops.router):
+    for r in (auth.router, org.router, work.router, intel.router, data.router,
+              ops.router, me.router):
         app.include_router(r, prefix=s.api_prefix)
     return app
 

@@ -75,6 +75,24 @@ approval is a `critical` finding in the security scan.
 - `audit_log` records actor, action, entity, before/after and IP for every
   state change, including account-level events with no business attached.
 
+## The personal workspace
+
+- Personal tables are keyed to `users.id`, not `businesses.id`
+  (`UserScopedMixin` in `backend/app/models.py`). Every `/api/me` endpoint
+  filters on the signed-in user, and a row belonging to someone else reads as
+  404, not as a permission error.
+- `FORBIDDEN_FOR_PERSONAL_AGENTS` in `backend/app/personal/team.py` is checked
+  before anything else in `run_agent`: no personal assistant may call
+  `business.write`, `money.transfer`, `email.send`, `message.send`,
+  `agents.edit_permissions`, `secrets.read` or `system.exec`. Each has a test
+  in `tests/test_personal.py`.
+- The bridge from the company system is read-only. It can create a task in
+  your **inbox** and nothing else; a flag with no evidence is never raised,
+  and the planner refuses to schedule anything still in the inbox, so no agent
+  can put work into your day without you accepting it.
+- Personal agent runs go through the same budget ledger and emergency stop as
+  company agents, and each is recorded with its provider, cost and latency.
+
 ## Honesty as a safety property
 
 The spec this was built to forbids fabrication, and that is enforced rather

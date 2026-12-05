@@ -106,10 +106,10 @@ CREATE TABLE agents (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
+CREATE INDEX ix_agents_department_key ON agents (department_key);
 CREATE INDEX ix_agents_status ON agents (status);
 CREATE INDEX ix_agents_business_id ON agents (business_id);
 CREATE INDEX ix_agents_created_at ON agents (created_at);
-CREATE INDEX ix_agents_department_key ON agents (department_key);
 
 CREATE TABLE budgets (
 	business_id UUID NOT NULL, 
@@ -150,9 +150,9 @@ CREATE TABLE campaigns (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_campaigns_business_id ON campaigns (business_id);
 CREATE INDEX ix_campaigns_created_at ON campaigns (created_at);
 CREATE INDEX ix_campaigns_status ON campaigns (status);
+CREATE INDEX ix_campaigns_business_id ON campaigns (business_id);
 
 CREATE TABLE competitors (
 	business_id UUID NOT NULL, 
@@ -211,9 +211,9 @@ CREATE TABLE integrations (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_integrations_created_at ON integrations (created_at);
 CREATE INDEX ix_integrations_business_id ON integrations (business_id);
 CREATE INDEX ix_integrations_status ON integrations (status);
+CREATE INDEX ix_integrations_created_at ON integrations (created_at);
 
 CREATE TABLE memory_docs (
 	business_id UUID NOT NULL, 
@@ -236,8 +236,8 @@ CREATE TABLE memory_docs (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_memory_docs_created_at ON memory_docs (created_at);
 CREATE INDEX ix_memory_docs_kind ON memory_docs (kind);
+CREATE INDEX ix_memory_docs_created_at ON memory_docs (created_at);
 CREATE INDEX ix_memory_docs_business_id ON memory_docs (business_id);
 
 CREATE TABLE metrics (
@@ -259,9 +259,9 @@ CREATE TABLE metrics (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_metrics_metric_key ON metrics (metric_key);
 CREATE INDEX ix_metrics_business_id ON metrics (business_id);
 CREATE INDEX ix_metrics_created_at ON metrics (created_at);
+CREATE INDEX ix_metrics_metric_key ON metrics (metric_key);
 
 CREATE TABLE objectives (
 	business_id UUID NOT NULL, 
@@ -306,8 +306,8 @@ CREATE TABLE products (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_products_created_at ON products (created_at);
 CREATE INDEX ix_products_business_id ON products (business_id);
+CREATE INDEX ix_products_created_at ON products (created_at);
 
 CREATE TABLE reports (
 	business_id UUID NOT NULL, 
@@ -327,9 +327,9 @@ CREATE TABLE reports (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_reports_created_at ON reports (created_at);
 CREATE INDEX ix_reports_business_id ON reports (business_id);
 CREATE INDEX ix_reports_kind ON reports (kind);
+CREATE INDEX ix_reports_created_at ON reports (created_at);
 
 CREATE TABLE settings (
 	business_id UUID NOT NULL, 
@@ -365,10 +365,10 @@ CREATE TABLE spend_ledger (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_spend_ledger_agent_slug ON spend_ledger (agent_slug);
+CREATE INDEX ix_spend_ledger_task_id ON spend_ledger (task_id);
 CREATE INDEX ix_spend_ledger_business_id ON spend_ledger (business_id);
 CREATE INDEX ix_spend_ledger_created_at ON spend_ledger (created_at);
-CREATE INDEX ix_spend_ledger_task_id ON spend_ledger (task_id);
+CREATE INDEX ix_spend_ledger_agent_slug ON spend_ledger (agent_slug);
 
 CREATE TABLE users (
 	business_id UUID, 
@@ -417,9 +417,9 @@ CREATE TABLE weaknesses (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_weaknesses_business_id ON weaknesses (business_id);
 CREATE INDEX ix_weaknesses_status ON weaknesses (status);
 CREATE INDEX ix_weaknesses_created_at ON weaknesses (created_at);
+CREATE INDEX ix_weaknesses_business_id ON weaknesses (business_id);
 
 CREATE TABLE workflows (
 	business_id UUID NOT NULL, 
@@ -445,8 +445,8 @@ CREATE TABLE workflows (
 	FOREIGN KEY(business_id) REFERENCES businesses (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_workflows_created_at ON workflows (created_at);
 CREATE INDEX ix_workflows_business_id ON workflows (business_id);
+CREATE INDEX ix_workflows_created_at ON workflows (created_at);
 
 CREATE TABLE competitor_observations (
 	business_id UUID NOT NULL, 
@@ -468,10 +468,10 @@ CREATE TABLE competitor_observations (
 	FOREIGN KEY(competitor_id) REFERENCES competitors (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_competitor_observations_created_at ON competitor_observations (created_at);
 CREATE INDEX ix_competitor_observations_dimension ON competitor_observations (dimension);
-CREATE INDEX ix_competitor_observations_competitor_id ON competitor_observations (competitor_id);
+CREATE INDEX ix_competitor_observations_created_at ON competitor_observations (created_at);
 CREATE INDEX ix_competitor_observations_business_id ON competitor_observations (business_id);
+CREATE INDEX ix_competitor_observations_competitor_id ON competitor_observations (competitor_id);
 
 CREATE TABLE competitor_scores (
 	business_id UUID NOT NULL, 
@@ -488,9 +488,9 @@ CREATE TABLE competitor_scores (
 	FOREIGN KEY(competitor_id) REFERENCES competitors (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_competitor_scores_created_at ON competitor_scores (created_at);
 CREATE INDEX ix_competitor_scores_competitor_id ON competitor_scores (competitor_id);
 CREATE INDEX ix_competitor_scores_business_id ON competitor_scores (business_id);
+CREATE INDEX ix_competitor_scores_created_at ON competitor_scores (created_at);
 
 CREATE TABLE content_assets (
 	business_id UUID NOT NULL, 
@@ -526,8 +526,29 @@ CREATE TABLE content_assets (
 CREATE INDEX ix_content_assets_kind ON content_assets (kind);
 CREATE INDEX ix_content_assets_campaign_id ON content_assets (campaign_id);
 CREATE INDEX ix_content_assets_business_id ON content_assets (business_id);
-CREATE INDEX ix_content_assets_stage ON content_assets (stage);
 CREATE INDEX ix_content_assets_created_at ON content_assets (created_at);
+CREATE INDEX ix_content_assets_stage ON content_assets (stage);
+
+CREATE TABLE daily_plans (
+	user_id UUID NOT NULL, 
+	plan_date DATE NOT NULL, 
+	blocks JSONB NOT NULL, 
+	unscheduled JSONB NOT NULL, 
+	stats JSONB NOT NULL, 
+	narrative TEXT, 
+	narrative_simulated BOOLEAN NOT NULL, 
+	review JSONB, 
+	generated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_daily_plan_date UNIQUE (user_id, plan_date), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_daily_plans_plan_date ON daily_plans (plan_date);
+CREATE INDEX ix_daily_plans_user_id ON daily_plans (user_id);
+CREATE INDEX ix_daily_plans_created_at ON daily_plans (created_at);
 
 CREATE TABLE experiments (
 	business_id UUID NOT NULL, 
@@ -569,9 +590,148 @@ CREATE TABLE memory_chunks (
 	FOREIGN KEY(doc_id) REFERENCES memory_docs (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_memory_chunks_business_id ON memory_chunks (business_id);
 CREATE INDEX ix_memory_chunks_doc_id ON memory_chunks (doc_id);
 CREATE INDEX ix_memory_chunks_created_at ON memory_chunks (created_at);
+CREATE INDEX ix_memory_chunks_business_id ON memory_chunks (business_id);
+
+CREATE TABLE personal_agent_runs (
+	user_id UUID NOT NULL, 
+	agent_slug VARCHAR(64) NOT NULL, 
+	trigger VARCHAR(24) NOT NULL, 
+	status VARCHAR(24) NOT NULL, 
+	provider VARCHAR(32), 
+	model VARCHAR(80), 
+	simulated BOOLEAN NOT NULL, 
+	input JSONB NOT NULL, 
+	output JSONB, 
+	computed JSONB NOT NULL, 
+	tokens_in INTEGER NOT NULL, 
+	tokens_out INTEGER NOT NULL, 
+	cost_qar NUMERIC(14, 4) NOT NULL, 
+	latency_ms INTEGER NOT NULL, 
+	error TEXT, 
+	finished_at TIMESTAMP WITH TIME ZONE, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_personal_agent_runs_agent_slug ON personal_agent_runs (agent_slug);
+CREATE INDEX ix_personal_agent_runs_user_id ON personal_agent_runs (user_id);
+CREATE INDEX ix_personal_agent_runs_created_at ON personal_agent_runs (created_at);
+
+CREATE TABLE personal_agents (
+	user_id UUID NOT NULL, 
+	slug VARCHAR(64) NOT NULL, 
+	name VARCHAR(120) NOT NULL, 
+	name_ar VARCHAR(120), 
+	role_title VARCHAR(200) NOT NULL, 
+	area VARCHAR(16) NOT NULL, 
+	enabled BOOLEAN NOT NULL, 
+	status VARCHAR(24) NOT NULL, 
+	tools JSONB NOT NULL, 
+	runs_total INTEGER NOT NULL, 
+	runs_failed INTEGER NOT NULL, 
+	cost_total_qar NUMERIC(14, 4) NOT NULL, 
+	last_run_at TIMESTAMP WITH TIME ZONE, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_personal_agent_slug UNIQUE (user_id, slug), 
+	CONSTRAINT ck_personal_agent_status CHECK (status in ('idle','working','reviewing','waiting_approval','completed','failed','paused','disabled')), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_personal_agents_slug ON personal_agents (slug);
+CREATE INDEX ix_personal_agents_created_at ON personal_agents (created_at);
+CREATE INDEX ix_personal_agents_user_id ON personal_agents (user_id);
+
+CREATE TABLE personal_goals (
+	user_id UUID NOT NULL, 
+	title VARCHAR(300) NOT NULL, 
+	why TEXT, 
+	area VARCHAR(16) NOT NULL, 
+	horizon VARCHAR(16) NOT NULL, 
+	target_date DATE, 
+	measure VARCHAR(200), 
+	status VARCHAR(16) NOT NULL, 
+	progress_note TEXT, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_personal_goals_user_id ON personal_goals (user_id);
+CREATE INDEX ix_personal_goals_status ON personal_goals (status);
+CREATE INDEX ix_personal_goals_created_at ON personal_goals (created_at);
+
+CREATE TABLE personal_profiles (
+	user_id UUID NOT NULL, 
+	display_name VARCHAR(120), 
+	timezone VARCHAR(64) NOT NULL, 
+	locale VARCHAR(8) NOT NULL, 
+	day_start VARCHAR(5) NOT NULL, 
+	day_end VARCHAR(5) NOT NULL, 
+	deep_work_start VARCHAR(5), 
+	deep_work_end VARCHAR(5), 
+	focus_block_minutes INTEGER NOT NULL, 
+	break_minutes INTEGER NOT NULL, 
+	study_minutes_target INTEGER NOT NULL, 
+	rest_days JSONB NOT NULL, 
+	monthly_budget_qar NUMERIC(14, 2), 
+	preferences JSONB NOT NULL, 
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_personal_profile_user UNIQUE (user_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_personal_profiles_created_at ON personal_profiles (created_at);
+CREATE INDEX ix_personal_profiles_user_id ON personal_profiles (user_id);
+
+CREATE TABLE recurring_commitments (
+	user_id UUID NOT NULL, 
+	name VARCHAR(160) NOT NULL, 
+	amount_qar NUMERIC(14, 2) NOT NULL, 
+	cadence VARCHAR(16) NOT NULL, 
+	category VARCHAR(32) NOT NULL, 
+	next_due_on DATE NOT NULL, 
+	auto_pay BOOLEAN NOT NULL, 
+	active BOOLEAN NOT NULL, 
+	note VARCHAR(300), 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT ck_commitment_cadence CHECK (cadence in ('weekly','monthly','quarterly','yearly')), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_recurring_commitments_next_due_on ON recurring_commitments (next_due_on);
+CREATE INDEX ix_recurring_commitments_user_id ON recurring_commitments (user_id);
+CREATE INDEX ix_recurring_commitments_created_at ON recurring_commitments (created_at);
+
+CREATE TABLE study_subjects (
+	user_id UUID NOT NULL, 
+	name VARCHAR(160) NOT NULL, 
+	name_ar VARCHAR(160), 
+	code VARCHAR(32), 
+	exam_date DATE, 
+	weekly_target_minutes INTEGER NOT NULL, 
+	status VARCHAR(16) NOT NULL, 
+	notes TEXT, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_study_subject_name UNIQUE (user_id, name), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_study_subjects_created_at ON study_subjects (created_at);
+CREATE INDEX ix_study_subjects_user_id ON study_subjects (user_id);
 
 CREATE TABLE tasks (
 	business_id UUID NOT NULL, 
@@ -608,12 +768,12 @@ CREATE TABLE tasks (
 	FOREIGN KEY(agent_id) REFERENCES agents (id) ON DELETE SET NULL
 );
 
-CREATE INDEX ix_tasks_created_at ON tasks (created_at);
-CREATE INDEX ix_tasks_agent_id ON tasks (agent_id);
-CREATE INDEX ix_tasks_workflow_run_id ON tasks (workflow_run_id);
-CREATE INDEX ix_tasks_department_key ON tasks (department_key);
-CREATE INDEX ix_tasks_status ON tasks (status);
 CREATE INDEX ix_task_board ON tasks (business_id, status, priority);
+CREATE INDEX ix_tasks_status ON tasks (status);
+CREATE INDEX ix_tasks_department_key ON tasks (department_key);
+CREATE INDEX ix_tasks_agent_id ON tasks (agent_id);
+CREATE INDEX ix_tasks_created_at ON tasks (created_at);
+CREATE INDEX ix_tasks_workflow_run_id ON tasks (workflow_run_id);
 CREATE INDEX ix_tasks_business_id ON tasks (business_id);
 
 CREATE TABLE workflow_runs (
@@ -665,10 +825,10 @@ CREATE TABLE agent_runs (
 	FOREIGN KEY(task_id) REFERENCES tasks (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_agent_runs_task_id ON agent_runs (task_id);
-CREATE INDEX ix_agent_runs_business_id ON agent_runs (business_id);
 CREATE INDEX ix_agent_runs_agent_id ON agent_runs (agent_id);
+CREATE INDEX ix_agent_runs_task_id ON agent_runs (task_id);
 CREATE INDEX ix_agent_runs_created_at ON agent_runs (created_at);
+CREATE INDEX ix_agent_runs_business_id ON agent_runs (business_id);
 
 CREATE TABLE approvals (
 	business_id UUID NOT NULL, 
@@ -701,3 +861,114 @@ CREATE INDEX ix_approvals_business_id ON approvals (business_id);
 CREATE INDEX ix_approvals_created_at ON approvals (created_at);
 CREATE INDEX ix_approvals_status ON approvals (status);
 CREATE INDEX ix_approvals_task_id ON approvals (task_id);
+
+CREATE TABLE personal_expenses (
+	user_id UUID NOT NULL, 
+	occurred_on DATE NOT NULL, 
+	amount_qar NUMERIC(14, 2) NOT NULL, 
+	category VARCHAR(32) NOT NULL, 
+	note VARCHAR(300), 
+	method VARCHAR(32), 
+	commitment_id UUID, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	FOREIGN KEY(commitment_id) REFERENCES recurring_commitments (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_personal_expenses_occurred_on ON personal_expenses (occurred_on);
+CREATE INDEX ix_personal_expenses_created_at ON personal_expenses (created_at);
+CREATE INDEX ix_personal_expenses_user_id ON personal_expenses (user_id);
+CREATE INDEX ix_personal_expenses_category ON personal_expenses (category);
+
+CREATE TABLE personal_tasks (
+	user_id UUID NOT NULL, 
+	title VARCHAR(300) NOT NULL, 
+	notes TEXT, 
+	area VARCHAR(16) NOT NULL, 
+	status VARCHAR(16) NOT NULL, 
+	priority VARCHAR(4) NOT NULL, 
+	energy VARCHAR(8) NOT NULL, 
+	estimate_minutes INTEGER NOT NULL, 
+	actual_minutes INTEGER, 
+	due_at TIMESTAMP WITH TIME ZONE, 
+	fixed_start TIMESTAMP WITH TIME ZONE, 
+	scheduled_on DATE, 
+	parent_id UUID, 
+	goal_id UUID, 
+	subject_id UUID, 
+	recurrence VARCHAR(24), 
+	source VARCHAR(24) NOT NULL, 
+	origin_agent VARCHAR(64), 
+	blocked_reason TEXT, 
+	done_at TIMESTAMP WITH TIME ZONE, 
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT ck_personal_task_status CHECK (status in ('inbox','todo','doing','blocked','done','dropped')), 
+	CONSTRAINT ck_personal_task_area CHECK (area in ('life','study','business','money','admin','health')), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	FOREIGN KEY(parent_id) REFERENCES personal_tasks (id) ON DELETE CASCADE, 
+	FOREIGN KEY(goal_id) REFERENCES personal_goals (id) ON DELETE SET NULL, 
+	FOREIGN KEY(subject_id) REFERENCES study_subjects (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_personal_tasks_scheduled_on ON personal_tasks (scheduled_on);
+CREATE INDEX ix_personal_tasks_user_id ON personal_tasks (user_id);
+CREATE INDEX ix_personal_task_open ON personal_tasks (user_id, status, due_at);
+CREATE INDEX ix_personal_tasks_created_at ON personal_tasks (created_at);
+CREATE INDEX ix_personal_tasks_area ON personal_tasks (area);
+CREATE INDEX ix_personal_tasks_due_at ON personal_tasks (due_at);
+CREATE INDEX ix_personal_tasks_parent_id ON personal_tasks (parent_id);
+CREATE INDEX ix_personal_tasks_status ON personal_tasks (status);
+
+CREATE TABLE study_topics (
+	user_id UUID NOT NULL, 
+	subject_id UUID NOT NULL, 
+	name VARCHAR(300) NOT NULL, 
+	notes TEXT, 
+	confidence INTEGER NOT NULL, 
+	ease NUMERIC(4, 2) NOT NULL, 
+	interval_days INTEGER NOT NULL, 
+	reps INTEGER NOT NULL, 
+	lapses INTEGER NOT NULL, 
+	last_reviewed_at TIMESTAMP WITH TIME ZONE, 
+	next_review_on DATE, 
+	status VARCHAR(16) NOT NULL, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT ck_study_topic_confidence CHECK (confidence between 0 and 5), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	FOREIGN KEY(subject_id) REFERENCES study_subjects (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_study_topics_created_at ON study_topics (created_at);
+CREATE INDEX ix_study_topics_next_review_on ON study_topics (next_review_on);
+CREATE INDEX ix_study_topics_subject_id ON study_topics (subject_id);
+CREATE INDEX ix_study_topics_user_id ON study_topics (user_id);
+
+CREATE TABLE study_sessions (
+	user_id UUID NOT NULL, 
+	subject_id UUID, 
+	topic_id UUID, 
+	studied_on DATE NOT NULL, 
+	minutes INTEGER NOT NULL, 
+	recall VARCHAR(8), 
+	score_pct NUMERIC(5, 2), 
+	note TEXT, 
+	id UUID NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	FOREIGN KEY(subject_id) REFERENCES study_subjects (id) ON DELETE CASCADE, 
+	FOREIGN KEY(topic_id) REFERENCES study_topics (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_study_sessions_subject_id ON study_sessions (subject_id);
+CREATE INDEX ix_study_sessions_topic_id ON study_sessions (topic_id);
+CREATE INDEX ix_study_sessions_created_at ON study_sessions (created_at);
+CREATE INDEX ix_study_sessions_studied_on ON study_sessions (studied_on);
+CREATE INDEX ix_study_sessions_user_id ON study_sessions (user_id);

@@ -9,7 +9,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/** The eighteen pages, grouped the way an owner thinks about them. */
+/** The eighteen company pages, grouped the way an owner thinks about them. */
 export const NAV: NavGroup[] = [
   {
     key: 'nav.group.command',
@@ -50,3 +50,36 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
+
+/** The personal workspace: the owner's own day, beside the company. */
+export const PERSONAL_NAV: NavGroup[] = [
+  {
+    key: 'nav.group.today',
+    items: [
+      { href: '/me', key: 'nav.me.today', icon: 'grid' },
+      { href: '/me/tasks', key: 'nav.me.tasks', icon: 'check' },
+      { href: '/me/plan', key: 'nav.me.plan', icon: 'flow' },
+    ],
+  },
+  {
+    key: 'nav.group.life',
+    items: [
+      { href: '/me/study', key: 'nav.me.study', icon: 'book' },
+      { href: '/me/money', key: 'nav.me.money', icon: 'coins' },
+      { href: '/me/business', key: 'nav.me.business', icon: 'cart' },
+    ],
+  },
+  {
+    key: 'nav.group.yours',
+    items: [
+      { href: '/me/team', key: 'nav.me.team', icon: 'users' },
+      { href: '/me/settings', key: 'nav.me.settings', icon: 'gear' },
+    ],
+  },
+];
+
+export type Workspace = 'company' | 'personal';
+
+export function workspaceFor(path: string): Workspace {
+  return path === '/me' || path.startsWith('/me/') ? 'personal' : 'company';
+}

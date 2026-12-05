@@ -57,6 +57,10 @@ function niceTicks(min: number, max: number, count = 4): number[] {
   const start = Math.floor(min / step) * step;
   const out: number[] = [];
   for (let v = start; v <= max + step / 2; v += step) out.push(Number(v.toFixed(6)));
+  // The top tick has to be at or above the largest value, or the highest point
+  // is drawn outside the plot and simply disappears: 65 against ticks ending at
+  // 60 cost us the only point on the study chart.
+  if (out[out.length - 1] < max) out.push(Number((out[out.length - 1] + step).toFixed(6)));
   return out;
 }
 

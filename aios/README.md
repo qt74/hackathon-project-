@@ -43,6 +43,7 @@ Full instructions, Docker and the production checklist:
 | **Content factory** | Research → Strategy → Script → Storyboard → Generation → Quality → Brand → **Owner approval** → Publishing → Performance. Stops dead at generation and publishing. |
 | **Business memory** | Structured tables plus documents, hybrid lexical + vector retrieval, every result carrying its source, date, confidence and access scope. |
 | **Command centre** | 18 pages, interactive org map, live activity over SSE, light and dark, English LTR and Arabic RTL. |
+| **A personal workspace** | Ten assistants that work on your own day — tasks, plan, study, money, errands — beside the company, sharing the login, with your rows kept to your login and not to the business. [PERSONAL.md](docs/PERSONAL.md) |
 | **Controls** | Ten approval classes, daily and monthly budgets with a hard stop, per-workflow cost caps, emergency stop, full audit log, a real security scan. |
 
 ## Honesty rules, enforced in code
@@ -71,11 +72,13 @@ aios/
 │   │   ├── tools/      the only way an agent can act
 │   │   ├── memory/     chunking, embeddings, hybrid retrieval
 │   │   ├── llm/        provider abstraction + the offline engine
+│   │   ├── personal/   your own workspace: planner, study, money, tasks
 │   │   └── routers/    the API
 │   ├── migrations/     001_init.sql, generated from the models
 │   ├── scripts/        manage.py — init, seed, run, report, scan, status
-│   └── tests/          167 tests
+│   └── tests/          208 tests
 ├── frontend/           Next.js 16, Tailwind, React Flow, EN/AR
+│                       /command… the company · /me… your own workspace
 └── docs/
 ```
 
@@ -89,6 +92,7 @@ aios/
 | [SECURITY.md](docs/SECURITY.md) | What is enforced, where, and which test proves it |
 | [INTEGRATIONS.md](docs/INTEGRATIONS.md) | What needs a credential and what happens without one |
 | [COSTS.md](docs/COSTS.md) | What a run costs and how spending is capped |
+| [PERSONAL.md](docs/PERSONAL.md) | The personal workspace: the ten assistants and what they may not do |
 | [OWNER-GUIDE.md](docs/OWNER-GUIDE.md) | For the business owner |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Install, test, Docker, production checklist |
 
@@ -97,9 +101,11 @@ aios/
 Working end to end, offline: the brain cycle, all 53 agents, competitive
 scoring, inventory and margin analysis, memory and retrieval, budgets,
 approvals, the audit log, the activity stream, the security scan, the five
-workflows and all 18 dashboard pages. 167 backend tests pass; the dashboard
-was driven in a real browser across light and dark, English and Arabic, with
-no console errors.
+workflows and all 18 dashboard pages — plus the personal workspace: the ten
+assistants, the day planner with honest overflow, spaced revision, spending
+and bills, and its eight pages. 208 backend tests pass; both workspaces were
+driven in a real browser across light and dark, English and Arabic, with no
+console errors.
 
 Needs your credentials: model-written narration, generated images and video,
 publishing to Meta, ad management, Canva rendering, Shopify, GA4, email and
