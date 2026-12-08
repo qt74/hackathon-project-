@@ -25,6 +25,10 @@ export const STRINGS = {
     connected: 'connected', not_connected: 'not connected', configured: 'credentials present',
     model_missing: 'No model is configured, so anything needing one is parked instead of guessed.',
     plan_today: 'Today’s plan', fixed: 'fixed', employees: 'employees',
+    connect: 'Connect', disconnect: 'Disconnect', sync_now: 'Sync now', last_sync: 'last sync',
+    every: 'every',
+    disconnect_sure: 'Disconnect and delete the stored credentials?',
+    google_setup: 'To connect Google, create a Desktop-app OAuth client, put GOOGLE_CLIENT_ID in .env, and register this redirect URI:',
   },
   ar: {
     dir: 'rtl', title: 'نظام الذكاء الشخصي', company: 'شركتي للذكاء الاصطناعي',
@@ -52,6 +56,10 @@ export const STRINGS = {
     connected: 'متصل', not_connected: 'غير متصل', configured: 'الاعتماديات موجودة',
     model_missing: 'لا يوجد نموذج مُهيأ، لذلك تُعلّق أي مهمة تحتاجه بدل تخمين النتيجة.',
     plan_today: 'خطة اليوم', fixed: 'ثابت', employees: 'موظفًا',
+    connect: 'ربط', disconnect: 'فصل', sync_now: 'مزامنة الآن', last_sync: 'آخر مزامنة',
+    every: 'كل',
+    disconnect_sure: 'فصل الحساب وحذف بيانات الاعتماد المخزّنة؟',
+    google_setup: 'لربط Google: أنشئ عميل OAuth من نوع تطبيق سطح مكتب، وضع GOOGLE_CLIENT_ID في ملف .env، وسجّل عنوان التحويل التالي:',
   },
 };
 export let lang = localStorage.getItem('aios_lang') || 'en';

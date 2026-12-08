@@ -39,13 +39,41 @@ the same one the desktop uses.
 | Emergency stop, eco/balanced/performance/max modes, low-resource view | **working** |
 | Arabic and English throughout, RTL layout, Asia/Qatar clock, QAR reporting | **working** |
 | SSE event stream — the UI never polls and never asks a model what is happening | **working** |
-| Gmail, Outlook, Google/Apple Calendar, Drive, Notion, GitHub, Higgsfield, Canva, n8n | **not connected.** Each appears in the Integration Centre as `not_connected`. The data model, triage rules and calendar logic are real and run on data you add through the API; the OAuth connectors themselves are not written yet. |
+| **Gmail and Google Calendar connectors**: OAuth (PKCE, loopback redirect), encrypted token storage, refresh, incremental sync, adaptive polling, disconnect with revoke | **written and unit-tested against a stubbed Google; not yet run against a live Google account** — that needs your own OAuth client, see below |
+| Outlook, Apple Calendar, Drive, Notion, GitHub, Higgsfield, Canva, n8n | **not connected.** They appear in the Integration Centre as `not_connected`; the adapters are not written. |
 | Desktop packaging (tray app, autostart, file and app control) and the cloud half of the hybrid architecture | **not built.** It runs as a local server today; nothing here pretends to be always-on in the cloud. |
 | Voice commands, local Ollama routing | Ollama routing is coded and will be used when `OLLAMA_URL`/`OLLAMA_MODEL` are set; voice is not built. |
 
 Nothing in the UI shows a connection, a saving or a cost that was not measured.
 Models with no price configured report tokens and a `null` cost rather than a
 guessed number — set `TIERS.*.price` in `server/config.js` to get money figures.
+
+## Connecting Gmail and Calendar
+
+1. In Google Cloud: create a project, enable the **Gmail API** and **Google
+   Calendar API**, and create an OAuth client of type **Desktop app**.
+2. Register the redirect URI the Integration Centre shows you — by default
+   `http://127.0.0.1:8787/api/connect/google/callback`.
+3. Put `GOOGLE_CLIENT_ID` (and `GOOGLE_CLIENT_SECRET` if your client type needs
+   one) in `.env`, restart, then press **Connect** in the Integration Centre.
+
+What it then does, and does not do:
+
+- Scopes are **read-only** by default (`gmail.readonly`, `calendar.readonly`).
+  Nothing can be sent, deleted or moved with those. The write scope is a
+  separate, opt-in request, and acting on a spam proposal still needs approval.
+- The first mail sync reads the last seven days, at most sixty messages. Every
+  later sync asks Gmail's history API only for what changed since the stored
+  `historyId`, so unchanged mail is never downloaded or re-read. Calendar uses
+  Google's `syncToken` the same way. An expired cursor costs exactly one full
+  re-read.
+- Polling is adaptive: 5 minutes while mail is arriving, stepping back to
+  hourly when nothing is. A disconnected connector is never polled.
+- Tokens are encrypted at rest (AES-256-GCM, key derived from `AIOS_TOKEN`).
+  Changing `AIOS_TOKEN` makes stored credentials unreadable — the system says
+  so and asks you to reconnect rather than failing quietly.
+- **Disconnect** revokes the token with Google, deletes the local copy and
+  clears the sync cursor.
 
 ## How it is put together
 
@@ -59,11 +87,14 @@ server/
   memory.js        long-term memory with relevance retrieval
   orchestrator.js  task lifecycle, queue, retries, approvals
   llm/index.js     Anthropic + Ollama adapters, prompt caching, response cache
+  secrets.js       AES-256-GCM credential storage
+  connectors/      oauth · google client · gmail · gcal · adaptive poller
   skills/          planner · triage · reports · discover · registry + dispatcher
   api/routes.js    the HTTP API
   index.js         server, SSE, static files, scheduler
 web/               office renderer, views, i18n, service worker, manifest
-test/core.test.js  15 tests over routing, planning, triage, budget, memory, queue
+test/            30 tests: routing, planning, triage, budget, memory, queue,
+                 OAuth/refresh, retry behaviour, incremental sync, polling
 ```
 
 ### Why it stays cheap
@@ -104,3 +135,7 @@ test/core.test.js  15 tests over routing, planning, triage, budget, memory, queu
   not a live rate.
 - Single-process: the queue runs in the same process as the HTTP server. That is
   fine for one owner; it is not a cluster.
+- The Google connectors have been exercised against a stubbed API covering the
+  success paths, token refresh, 401/429/403, expired cursors and cancellations —
+  but not yet against a live Google account. Expect to shake out scope and
+  consent-screen details on the first real connect.

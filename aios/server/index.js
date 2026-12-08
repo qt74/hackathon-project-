@@ -8,6 +8,8 @@ import { bus, emit, pruneEvents } from './bus.js';
 import { startQueue, createTask } from './orchestrator.js';
 import { local } from './time.js';
 import { purgeExpired } from './memory.js';
+import { finishAuth } from './connectors/oauth.js';
+import { pollTick } from './connectors/poller.js';
 
 const WEB = join(ROOT, 'web');
 const MIME = {
@@ -72,6 +74,23 @@ const server = createServer(async (req, res) => {
   const path = url.pathname;
 
   if (path === '/api/health') return send(res, 200, { ok: true, up_s: Math.round(process.uptime()), tz: config.tz });
+
+  // Google redirects the browser here with no Authorization header. The
+  // one-time `state` value, which only this process issued, is the credential.
+  if (path === '/api/connect/google/callback') {
+    const err = url.searchParams.get('error');
+    const code = url.searchParams.get('code');
+    const state = url.searchParams.get('state');
+    let out;
+    if (err) out = { ok: false, error: err };
+    else if (!code || !state) out = { ok: false, error: 'missing_code_or_state' };
+    else out = await finishAuth({ code, state }).catch((e) => ({ ok: false, error: String(e.message || e) }));
+    const page = `<!doctype html><meta charset="utf-8"><title>${out.ok ? 'Connected' : 'Not connected'}</title>` +
+      `<body style="font:16px system-ui;background:#0d1117;color:#e4e8ee;padding:3rem;text-align:center">` +
+      `<h1>${out.ok ? 'Connected' : 'Not connected'}</h1><p>${out.ok ? `${out.provider} is linked.` + (out.has_refresh_token ? '' : ' No refresh token was issued — reconnect if syncing stops.') : String(out.error).replace(/[<>&]/g, '')}</p>` +
+      `<p><a style="color:#d8bd78" href="/">Back to the office</a></p>`;
+    return send(res, out.ok ? 200 : 400, page, { 'content-type': 'text/html; charset=utf-8' });
+  }
 
   if (path.startsWith('/api/')) {
     if (!authorized(req, url)) return send(res, 401, { error: 'unauthorized', hint: 'Send Authorization: Bearer <AIOS_TOKEN>' });
@@ -151,6 +170,7 @@ if (process.env.AIOS_NO_LISTEN !== '1') {
   });
   startQueue(1000);
   setInterval(scheduleTick, 30000).unref();
+  setInterval(() => { try { pollTick(); } catch (e) { emit('error', { message: `Poll failed: ${e.message}` }); } }, 60000).unref();
   setInterval(() => { pruneEvents(); purgeExpired(); }, 3600000).unref();
   scheduleTick();
   const shutdown = () => { emit('system', { message: 'Company offline' }); server.close(); process.exit(0); };

@@ -2,6 +2,9 @@ import { buildPlan, findConflicts } from './planner.js';
 import { triageInbox, classify } from './triage.js';
 import { costReport, budgetReport, integrationHealth, securityReview, qaReview, morningBrief, makeSchedule } from './reports.js';
 import { discoverSkills } from './discover.js';
+import { syncGmail } from '../connectors/gmail.js';
+import { syncCalendar } from '../connectors/gcal.js';
+import { noteResult } from '../connectors/poller.js';
 import { db } from '../db.js';
 import { local } from '../time.js';
 
@@ -41,6 +44,18 @@ export const SKILLS = {
         VALUES (?,?,'event',?,?,?,1,'assistant')`).run(id, title, day, min, min + 15);
       return { ok: true, id, day, at };
     } },
+  email_sync: { deterministic: true, state: 'working', network: true, label: { en: 'Checking Gmail', ar: 'فحص بريد Gmail' },
+    run: async (t) => {
+      const out = await syncGmail({ force: Boolean(t.args?.force) });
+      noteResult('gmail', out.new_messages || 0);
+      return out;
+    } },
+  calendar_sync: { deterministic: true, state: 'working', network: true, label: { en: 'Checking the calendar', ar: 'فحص التقويم' },
+    run: async (t) => {
+      const out = await syncCalendar({ force: Boolean(t.args?.force) });
+      noteResult('google_calendar', (out.updated || 0) + (out.removed || 0));
+      return out;
+    } },
   discover_skills: { deterministic: true, state: 'researching', network: true, label: { en: 'Searching GitHub', ar: 'البحث في GitHub' },
     run: (t) => discoverSkills({ query: t.args?.query || t.brief || 'claude mcp server', limit: t.args?.limit || 8 }) },
 
@@ -70,6 +85,8 @@ export const DETERMINISTIC = Object.entries(SKILLS).filter(([, s]) => s.determin
 const DISPATCH = [
   [/(?<![\p{L}])(spend|cost|token|budget usage|how much.*(ai|api)|تكلفة|رموز)(?![\p{L}])/iu, 'cost_manager', 'cost_report'],
   [/(?<![\p{L}])(expense|subscription|budget|invoice|riyal|qar|مصروف|اشتراك|موازنة)(?![\p{L}])/iu, 'finance_organizer', 'budget_report'],
+  [/(?<![\p{L}])(sync|refresh|fetch)(?![\p{L}])[^\n]{0,20}(mail|gmail|inbox)/iu, 'email_manager', 'email_sync'],
+  [/(?<![\p{L}])(sync|refresh)(?![\p{L}])[^\n]{0,20}(calendar|تقويم)/iu, 'daily_planner', 'calendar_sync'],
   [/(?<![\p{L}])(inbox|email|mail|بريد|إيميل)(?![\p{L}])/iu, 'email_manager', 'email_triage'],
   [/(?<![\p{L}])(plan (my )?(day|today|week)|schedule my|جدول يومي|خطة اليوم)(?![\p{L}])/iu, 'daily_planner', 'plan_day'],
   [/(?<![\p{L}])(conflict|clash|تعارض)(?![\p{L}])/iu, 'daily_planner', 'detect_conflicts'],

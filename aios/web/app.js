@@ -278,13 +278,41 @@ async function render(which) {
         ))));
     }
     if (which === 'integrations') {
-      const i = await api('/integrations');
+      const [i, conn] = await Promise.all([api('/integrations'), api('/connectors/status')]);
+      const CONNECTABLE = { gmail: 'gmail', google_calendar: 'google_calendar' };
       host.replaceChildren(el('h2', {}, t('integrations')),
         el('p', { className: 'muted' }, i.note),
-        el('div', { className: 'rows' }, ...i.integrations.map((x) => el('div', { className: 'row' },
-          el('div', { className: 'grow' }, x.name, el('div', { className: 'muted' }, x.kind)),
-          el('span', { className: 'tag ' + (x.status === 'connected' ? 'ok' : x.status === 'configured' ? 'warn' : '') }, t(x.status) || x.status),
-        ))));
+        conn.google_client_configured ? '' : el('p', { className: 'muted' },
+          `${t('google_setup')} ${conn.redirect_uri}`),
+        el('div', { className: 'rows' }, ...i.integrations.map((x) => {
+          const sync = conn.sync[x.id];
+          const poll = conn.polling.find((p) => p.provider === x.id);
+          const row = el('div', { className: 'row' },
+            el('div', { className: 'grow' }, x.name,
+              el('div', { className: 'muted' }, x.kind +
+                (sync?.last_sync ? ` · ${t('last_sync')} ${sync.last_sync}` : '') +
+                (poll ? ` · ${t('every')} ${poll.interval_min}m` : '')),
+              sync?.last_error ? el('div', { className: 'err' }, sync.last_error) : ''),
+            el('span', { className: 'tag ' + (x.status === 'connected' ? 'ok' : x.status === 'error' ? 'bad' : x.status === 'configured' ? 'warn' : '') },
+              t(x.status) || x.status));
+          if (CONNECTABLE[x.id]) {
+            if (x.status === 'connected' || x.status === 'error') {
+              row.append(
+                el('button', { onclick: async () => { await post(`/connectors/${x.id}/sync`, {}); refresh(); setTimeout(() => render('integrations'), 2500); } }, t('sync_now')),
+                el('button', { className: 'danger', onclick: async () => {
+                  if (!confirm(t('disconnect_sure'))) return;
+                  await post(`/connectors/${x.id}/disconnect`); render('integrations'); refresh();
+                } }, t('disconnect')));
+            } else {
+              row.append(el('button', { onclick: async () => {
+                const out = await api(`/connect/google/start?provider=${x.id}`).catch((e) => e.body);
+                if (!out?.ok) { alert(out?.detail || out?.error || 'cannot start'); return; }
+                open(out.url, '_blank', 'noopener');
+              } }, t('connect')));
+            }
+          }
+          return row;
+        })));
     }
     if (which === 'day') {
       const [cal, brief] = await Promise.all([api('/calendar'), api('/tasks?status=completed')]);

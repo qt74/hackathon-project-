@@ -137,7 +137,8 @@ CREATE TABLE IF NOT EXISTS calendar (
   end_min INTEGER NOT NULL,
   fixed INTEGER NOT NULL DEFAULT 1,
   source TEXT NOT NULL DEFAULT 'owner',
-  notes TEXT
+  notes TEXT,
+  external_id TEXT UNIQUE
 );
 CREATE INDEX IF NOT EXISTS calendar_day ON calendar(day);
 
@@ -153,7 +154,10 @@ CREATE TABLE IF NOT EXISTS inbox (
   deadline TEXT,
   summary TEXT,
   summary_hash TEXT,
-  source TEXT NOT NULL DEFAULT 'manual'
+  source TEXT NOT NULL DEFAULT 'manual',
+  external_id TEXT UNIQUE,
+  thread_id TEXT,
+  labels TEXT
 );
 
 CREATE TABLE IF NOT EXISTS expenses (
@@ -165,6 +169,15 @@ CREATE TABLE IF NOT EXISTS expenses (
   day TEXT
 );
 
+CREATE TABLE IF NOT EXISTS sync_state (
+  provider TEXT PRIMARY KEY,
+  cursor TEXT,
+  last_sync TEXT,
+  last_error TEXT,
+  items INTEGER NOT NULL DEFAULT 0,
+  full_syncs INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS cache (
   k TEXT PRIMARY KEY,
   v TEXT NOT NULL,
@@ -172,6 +185,19 @@ CREATE TABLE IF NOT EXISTS cache (
   ttl_s INTEGER NOT NULL DEFAULT 86400
 );
 `);
+
+// Small forward migrations, so an existing database picks up new columns
+// instead of silently missing them.
+function ensureColumn(table, col, decl) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${decl}`);
+}
+ensureColumn('inbox', 'external_id', 'external_id TEXT');
+ensureColumn('inbox', 'thread_id', 'thread_id TEXT');
+ensureColumn('inbox', 'labels', 'labels TEXT');
+ensureColumn('calendar', 'external_id', 'external_id TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS inbox_external ON inbox(external_id) WHERE external_id IS NOT NULL');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS calendar_external ON calendar(external_id) WHERE external_id IS NOT NULL');
 
 // ---- seeds -----------------------------------------------------------------
 const insEmp = db.prepare(

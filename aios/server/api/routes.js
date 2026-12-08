@@ -10,6 +10,9 @@ import { createTask, runTask, employeeState, inFlight, requestApproval } from '.
 import { addMemory, listMemories, deleteMemory, confirmMemory } from '../memory.js';
 import { costReport, budgetReport, integrationHealth, securityReview } from '../skills/reports.js';
 import { local, parseHhmm, hhmm } from '../time.js';
+import { startAuth, finishAuth, disconnect, redirectUri, SCOPES } from '../connectors/oauth.js';
+import { pollStatus } from '../connectors/poller.js';
+import { syncState } from '../connectors/google.js';
 
 const all = (sql, ...a) => db.prepare(sql).all(...a);
 const one = (sql, ...a) => db.prepare(sql).get(...a);
@@ -164,6 +167,32 @@ export const routes = [
   }],
   ['POST', '/api/memories/:id/confirm', (c) => ({ ok: confirmMemory(c.params.id, c.body?.confirmed !== false) })],
   ['DELETE', '/api/memories/:id', (c) => ({ ok: deleteMemory(c.params.id) })],
+
+  // ---- connectors ---------------------------------------------------------
+  ['GET', '/api/connect/google/start', (c) => {
+    const provider = c.url.searchParams.get('provider');
+    if (!SCOPES[provider]) return { status: 400, body: { error: 'unknown_provider', known: Object.keys(SCOPES) } };
+    const extra = c.url.searchParams.get('modify') === '1' && provider === 'gmail' ? SCOPES.gmail_modify : [];
+    const out = startAuth({ provider, extraScopes: extra });
+    return out.ok ? out : { status: 400, body: out };
+  }],
+  ['POST', '/api/connectors/:id/sync', (c) => {
+    const skill = c.params.id === 'gmail' ? 'email_sync' : c.params.id === 'google_calendar' ? 'calendar_sync' : null;
+    if (!skill) return { status: 400, body: { error: 'not_syncable' } };
+    const t = createTask({
+      title: skill === 'email_sync' ? 'Sync mail' : 'Sync calendar',
+      employee_id: skill === 'email_sync' ? 'email_manager' : 'daily_planner',
+      skill, priority: 8, args: { force: c.body?.force === true },
+    });
+    return { status: 201, body: { task_id: t.id } };
+  }],
+  ['POST', '/api/connectors/:id/disconnect', async (c) => await disconnect(c.params.id)],
+  ['GET', '/api/connectors/status', () => ({
+    redirect_uri: redirectUri(),
+    google_client_configured: Boolean(process.env.GOOGLE_CLIENT_ID),
+    polling: pollStatus(),
+    sync: { gmail: syncState('gmail'), google_calendar: syncState('google_calendar') },
+  })],
 
   ['GET', '/api/cost', () => costReport()],
   ['GET', '/api/budget', () => budgetReport()],

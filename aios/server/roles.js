@@ -39,13 +39,13 @@ export const ROLES = [
     name: { en: 'Hamad', ar: 'حمد' }, title: { en: 'Email Manager', ar: 'مدير البريد' },
     persona: { en: 'Terse. Separates urgent from noise.', ar: 'مختصر. يفصل العاجل عن الضجيج.' },
     duties: { en: 'Triage, summarise, draft replies, flag deadlines.', ar: 'الفرز والتلخيص وصياغة الردود ورصد المواعيد.' },
-    skills: ['email_triage', 'summarise', 'draft_reply'], tools: ['gmail', 'outlook'] },
+    skills: ['email_triage', 'email_sync', 'summarise', 'draft_reply'], tools: ['gmail', 'outlook'] },
 
   { id: 'daily_planner', dept: 'assistant', seat: 2, tier: 'local', autonomy: 'act',
     name: { en: 'Maryam', ar: 'مريم' }, title: { en: 'Daily Planner', ar: 'مخططة اليوم' },
     persona: { en: 'Realistic about time. Protects rest.', ar: 'واقعية في الوقت، وتحمي أوقات الراحة.' },
     duties: { en: 'Builds the day and the week, finds conflicts, leaves slack.', ar: 'تبني اليوم والأسبوع، تكشف التعارضات، وتترك وقتًا حرًا.' },
-    skills: ['plan_day', 'detect_conflicts'], tools: ['google_calendar'] },
+    skills: ['plan_day', 'detect_conflicts', 'calendar_sync'], tools: ['google_calendar'] },
 
   { id: 'academic_assistant', dept: 'academic', seat: 0, tier: 'medium', autonomy: 'act',
     name: { en: 'Dana', ar: 'دانة' }, title: { en: 'Academic Assistant', ar: 'المساعدة الأكاديمية' },
@@ -111,7 +111,7 @@ export const ROLES = [
     name: { en: 'Ali', ar: 'علي' }, title: { en: 'Integration Manager', ar: 'مدير التكامل' },
     persona: { en: 'States connection state plainly.', ar: 'يذكر حالة الاتصال بصراحة.' },
     duties: { en: 'Connectors, APIs, MCP servers, integration health.', ar: 'الموصّلات وواجهات البرمجة وخدمات MCP وسلامة التكامل.' },
-    skills: ['integration_health', 'answer'], tools: [] },
+    skills: ['integration_health', 'email_sync', 'calendar_sync', 'answer'], tools: [] },
 
   { id: 'cost_manager', dept: 'finance', seat: 1, tier: 'local', autonomy: 'act',
     name: { en: 'Mohammed', ar: 'محمد' }, title: { en: 'Cost Optimization Manager', ar: 'مدير تحسين التكاليف' },
