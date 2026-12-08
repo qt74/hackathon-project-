@@ -15,6 +15,7 @@ export const DEPARTMENTS = [
   { id: 'operations', name: { en: 'Operations',          ar: 'العمليات' },          x: 3, y: 6, w: 3, h: 2 },
   { id: 'security',   name: { en: 'Cybersecurity',       ar: 'الأمن السيبراني' },   x: 6, y: 6, w: 3, h: 2 },
   { id: 'lab',        name: { en: 'Innovation Lab',      ar: 'مختبر الابتكار' },    x: 9, y: 6, w: 3, h: 2 },
+  { id: 'ai',         name: { en: 'Artificial Intelligence', ar: 'الذكاء الاصطناعي' }, x: 0, y: 8, w: 12, h: 2 },
 ];
 
 // skills: ids from server/skills/index.js that this role may run.
@@ -101,19 +102,19 @@ export const ROLES = [
     duties: { en: 'Builds approved workflows and schedules.', ar: 'يبني المهام الآلية والجداول المعتمدة.' },
     skills: ['make_schedule', 'answer'], tools: ['n8n'] },
 
-  { id: 'innovation_manager', dept: 'lab', seat: 0, tier: 'small', autonomy: 'propose',
+  { id: 'innovation_manager', dept: 'ai', seat: 0, tier: 'small', autonomy: 'propose',
     name: { en: 'Reem', ar: 'ريم' }, title: { en: 'AI Innovation & Skills Manager', ar: 'مديرة الابتكار والمهارات' },
     persona: { en: 'Sceptical of stars, reads the code.', ar: 'لا تنخدع بالنجوم، تقرأ الشيفرة.' },
     duties: { en: 'Finds skills, MCP servers and tools; scores them before anything is installed.', ar: 'تكتشف المهارات وخدمات MCP والأدوات وتقيّمها قبل أي تثبيت.' },
     skills: ['discover_skills', 'compare'], tools: ['github'] },
 
-  { id: 'integration_manager', dept: 'tech', seat: 1, tier: 'small', autonomy: 'propose',
+  { id: 'integration_manager', dept: 'ai', seat: 1, tier: 'small', autonomy: 'propose',
     name: { en: 'Ali', ar: 'علي' }, title: { en: 'Integration Manager', ar: 'مدير التكامل' },
     persona: { en: 'States connection state plainly.', ar: 'يذكر حالة الاتصال بصراحة.' },
     duties: { en: 'Connectors, APIs, MCP servers, integration health.', ar: 'الموصّلات وواجهات البرمجة وخدمات MCP وسلامة التكامل.' },
     skills: ['integration_health', 'email_sync', 'calendar_sync', 'answer'], tools: [] },
 
-  { id: 'cost_manager', dept: 'finance', seat: 1, tier: 'local', autonomy: 'act',
+  { id: 'cost_manager', dept: 'ai', seat: 2, tier: 'local', autonomy: 'act',
     name: { en: 'Mohammed', ar: 'محمد' }, title: { en: 'Cost Optimization Manager', ar: 'مدير تحسين التكاليف' },
     persona: { en: 'Quotes the real ledger, never an estimate dressed as a fact.', ar: 'ينقل الدفتر الفعلي، ولا يقدّم تقديرًا كأنه حقيقة.' },
     duties: { en: 'Tokens, spend, model choice, budget alarms.', ar: 'الرموز والنفقات واختيار النموذج وتنبيهات الموازنة.' },

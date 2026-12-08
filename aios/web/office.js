@@ -6,7 +6,7 @@ const TW = 72, TH = 36;                 // tile width / height
 const DEPT_COLOR = {
   exec: '#8c6b1f', assistant: '#2f6d63', academic: '#3c5f93', business: '#7a4b6e',
   research: '#2e6a86', creative: '#9a5230', tech: '#44618a', finance: '#4a6b3c',
-  operations: '#5c5f74', security: '#8a3f3f', lab: '#5b4b86',
+  operations: '#5c5f74', security: '#8a3f3f', lab: '#5b4b86', ai: '#2f7f8c',
 };
 const STATE_COLOR = {
   idle: '#8b9199', working: '#3f8f6d', researching: '#3b7fa8', designing: '#b2703a',
@@ -61,15 +61,19 @@ export class Office {
     this._layout();
   }
   _layout() {
-    const cols = 12, rows = 8;
+    const cols = Math.max(1, ...this.departments.map((d) => d.x + d.w));
+    const rows = Math.max(1, ...this.departments.map((d) => d.y + d.h));
+    this.grid = { cols, rows };
     const pw = (cols + rows) * TW / 2, ph = (cols + rows) * TH / 2;
     this.scale = Math.min(this.w / (pw + 40), this.h / (ph + 70), 1.6);
     this.offset = { x: this.w / 2, y: (this.h - ph * this.scale) / 2 + 24 };
     for (const e of this.employees) {
       const d = this.departments.find((x) => x.id === e.dept);
       if (!d) continue;
-      const perRow = Math.max(1, Math.floor(d.w / 1.5));
-      const gx = d.x + 0.55 + (e.seat % perRow) * 1.45;
+      const seats = this.employees.filter((x) => x.dept === d.id).length;
+      const perRow = Math.max(1, Math.min(seats, Math.floor(d.w / 1.5)));
+      const step = Math.min(2.6, (d.w - 1.1) / Math.max(1, perRow - 1) || 1.45);
+      const gx = d.x + 0.55 + (e.seat % perRow) * (perRow > 1 ? step : 0);
       const gy = d.y + 0.75 + Math.floor(e.seat / perRow) * 1.25;
       e._g = { x: Math.min(gx, d.x + d.w - 0.5), y: Math.min(gy, d.y + d.h - 0.4) };
     }
@@ -115,16 +119,17 @@ export class Office {
   /** The whole floor plate, with a faint tile grid. Drawn once, behind everything. */
   _floor() {
     const ctx = this.ctx, s = this.scale;
-    this._quad(-0.3, -0.3, 12.6, 8.6);
-    const top = this.iso(0, 0), bot = this.iso(12, 8);
+    const { cols, rows } = this.grid || { cols: 12, rows: 8 };
+    this._quad(-0.3, -0.3, cols + 0.6, rows + 0.6);
+    const top = this.iso(0, 0), bot = this.iso(cols, rows);
     const g = ctx.createLinearGradient(0, top.y, 0, bot.y);
     g.addColorStop(0, '#18212c'); g.addColorStop(1, '#0f161e');
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = '#263241'; ctx.lineWidth = 1.5 * s; ctx.stroke();
     ctx.strokeStyle = '#1e2835'; ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = 0; x <= 12; x++) { const a = this.iso(x, 0), b = this.iso(x, 8); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
-    for (let y = 0; y <= 8; y++) { const a = this.iso(0, y), b = this.iso(12, y); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    for (let x = 0; x <= cols; x++) { const a = this.iso(x, 0), b = this.iso(x, rows); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    for (let y = 0; y <= rows; y++) { const a = this.iso(0, y), b = this.iso(cols, y); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
     ctx.stroke();
   }
 
