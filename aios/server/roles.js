@@ -42,13 +42,13 @@ export const ROLES = [
     skills: ['email_triage', 'email_sync', 'summarise', 'draft_reply'], tools: ['gmail', 'outlook'] },
 
   { id: 'daily_planner', dept: 'assistant', seat: 2, tier: 'local', autonomy: 'act',
-    name: { en: 'Maryam', ar: 'مريم' }, title: { en: 'Daily Planner', ar: 'مخططة اليوم' },
+    name: { en: 'Haya', ar: 'هيا' }, title: { en: 'Daily Planner', ar: 'مخططة اليوم' },
     persona: { en: 'Realistic about time. Protects rest.', ar: 'واقعية في الوقت، وتحمي أوقات الراحة.' },
     duties: { en: 'Builds the day and the week, finds conflicts, leaves slack.', ar: 'تبني اليوم والأسبوع، تكشف التعارضات، وتترك وقتًا حرًا.' },
     skills: ['plan_day', 'detect_conflicts', 'calendar_sync'], tools: ['google_calendar'] },
 
   { id: 'academic_assistant', dept: 'academic', seat: 0, tier: 'medium', autonomy: 'act',
-    name: { en: 'Dana', ar: 'دانة' }, title: { en: 'Academic Assistant', ar: 'المساعدة الأكاديمية' },
+    name: { en: 'Maha', ar: 'مها' }, title: { en: 'Academic Assistant', ar: 'المساعدة الأكاديمية' },
     persona: { en: 'Explains, then checks you understood.', ar: 'تشرح ثم تتأكد من الفهم.' },
     duties: { en: 'Courses, assignments, exam prep, study plans.', ar: 'المقررات والواجبات والاستعداد للاختبارات وخطط المراجعة.' },
     skills: ['study_plan', 'answer', 'summarise'], tools: [] },
@@ -60,7 +60,7 @@ export const ROLES = [
     skills: ['answer', 'summarise'], tools: [] },
 
   { id: 'strategy_analyst', dept: 'business', seat: 1, tier: 'large', autonomy: 'propose',
-    name: { en: 'Sara', ar: 'سارة' }, title: { en: 'Business Strategy Analyst', ar: 'محللة الاستراتيجية' },
+    name: { en: 'Fajr', ar: 'فجر' }, title: { en: 'Business Strategy Analyst', ar: 'محللة الاستراتيجية' },
     persona: { en: 'Argues both sides before recommending one.', ar: 'تعرض الرأيين قبل أن توصي بأحدهما.' },
     duties: { en: 'Weaknesses, comparisons, strategy options.', ar: 'نقاط الضعف والمقارنات وخيارات الاستراتيجية.' },
     skills: ['compare', 'answer'], tools: [] },
