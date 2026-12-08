@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1117">
+<title>Personal AI OS</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="gate" class="gate">
+  <form id="gate-form" class="card">
+    <h1>Personal AI OS</h1>
+    <label for="tok" id="gate-label">Access token</label>
+    <input id="tok" type="password" autocomplete="current-password" required minlength="8">
+    <p class="muted" id="gate-help"></p>
+    <button type="submit" id="gate-btn">Unlock</button>
+    <p class="err" id="gate-err" hidden></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><span class="dot"></span><strong id="company"></strong></div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="top-right">
+      <select id="mode" aria-label="Mode"></select>
+      <button id="quiet" class="ghost" title=""></button>
+      <button id="lang" class="ghost">عربي</button>
+      <button id="halt" class="danger"></button>
+    </div>
+  </header>
+
+  <div id="halt-banner" class="banner" hidden></div>
+
+  <main>
+    <section id="view-office" class="view">
+      <div class="office-wrap">
+        <canvas id="office" aria-label="Virtual office floor"></canvas>
+        <div class="legend" id="legend"></div>
+      </div>
+      <aside class="side">
+        <div class="stat-row" id="stats"></div>
+        <h2 id="activity-h"></h2>
+        <ul class="feed" id="feed"></ul>
+      </aside>
+    </section>
+
+    <section id="view-day" class="view" hidden></section>
+    <section id="view-tasks" class="view" hidden></section>
+    <section id="view-approvals" class="view" hidden></section>
+    <section id="view-cost" class="view" hidden></section>
+    <section id="view-memory" class="view" hidden></section>
+    <section id="view-integrations" class="view" hidden></section>
+    <section id="view-settings" class="view" hidden></section>
+  </main>
+
+  <form id="ask" class="ask">
+    <input id="ask-text" autocomplete="off">
+    <button type="submit" id="ask-btn"></button>
+  </form>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-inner" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <button class="x" id="sheet-close" aria-label="Close">×</button>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
