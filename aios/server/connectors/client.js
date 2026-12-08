@@ -4,10 +4,11 @@ import { db } from '../db.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * One authenticated Google API call. Refreshes once on 401, backs off on 429
- * and 5xx, and gives up with a readable error rather than a stack trace.
+ * One authenticated call to a connector's API, whichever vendor it belongs to.
+ * Refreshes once on 401, backs off on 429 and 5xx, and gives up with a
+ * readable error rather than a stack trace.
  */
-export async function gapi(provider, url, { method = 'GET', body, retries = 3 } = {}) {
+export async function callApi(provider, url, { method = 'GET', body, headers = {}, retries = 3 } = {}) {
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
     const token = await accessToken(provider);
@@ -15,7 +16,7 @@ export async function gapi(provider, url, { method = 'GET', body, retries = 3 } 
     try {
       res = await fetch(url, {
         method,
-        headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+        headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(45000),
       });
@@ -29,14 +30,17 @@ export async function gapi(provider, url, { method = 'GET', body, retries = 3 } 
     if (res.status === 401 && attempt === 0) continue;             // token refreshed above
     if (res.status === 429 || res.status >= 500) {
       const wait = Number(res.headers.get('retry-after')) * 1000 || 500 * 2 ** attempt;
-      lastErr = Object.assign(new Error(`google_${res.status}`), { retryable: true, status: res.status });
+      lastErr = Object.assign(new Error(`http_${res.status}`), { retryable: true, status: res.status });
       await sleep(Math.min(wait, 8000));
       continue;
     }
-    throw Object.assign(new Error(`google_${res.status}: ${text.slice(0, 200)}`), { status: res.status });
+    throw Object.assign(new Error(`http_${res.status}: ${text.slice(0, 200)}`), { status: res.status });
   }
-  throw lastErr || new Error('google_unreachable');
+  throw lastErr || new Error('api_unreachable');
 }
+
+/** Kept for the Google modules that were written against the old name. */
+export const gapi = callApi;
 
 export function syncState(provider) {
   return db.prepare('SELECT * FROM sync_state WHERE provider = ?').get(provider)

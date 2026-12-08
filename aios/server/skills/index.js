@@ -4,7 +4,35 @@ import { costReport, budgetReport, integrationHealth, securityReview, qaReview, 
 import { discoverSkills } from './discover.js';
 import { syncGmail } from '../connectors/gmail.js';
 import { syncCalendar } from '../connectors/gcal.js';
+import { syncOutlookMail, syncOutlookCalendar } from '../connectors/outlook.js';
 import { noteResult } from '../connectors/poller.js';
+import { providersOfKind } from '../connectors/providers.js';
+
+const SYNCERS = {
+  gmail: syncGmail, google_calendar: syncCalendar,
+  outlook: syncOutlookMail, outlook_calendar: syncOutlookCalendar,
+};
+const connectedOfKind = (kind) => {
+  const ids = providersOfKind(kind);
+  return db.prepare(`SELECT id FROM integrations WHERE status='connected'
+    AND id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((r) => r.id);
+};
+
+/** Sync every connected provider of a kind, or just the one asked for. */
+async function runSync(kind, args = {}) {
+  const wanted = args.provider ? [args.provider] : connectedOfKind(kind);
+  if (!wanted.length) {
+    return { ok: false, error: `no_${kind}_account_connected`,
+      detail: 'Connect one in the Integration Centre first. Nothing was synced and nothing was guessed.' };
+  }
+  const providers = {};
+  for (const p of wanted) {
+    const out = await SYNCERS[p]({ force: Boolean(args.force) });
+    providers[p] = out;
+    noteResult(p, (out.new_messages || 0) + (out.updated || 0) + (out.removed || 0));
+  }
+  return { ok: Object.values(providers).some((r) => r.ok), kind, providers };
+}
 import { db } from '../db.js';
 import { local } from '../time.js';
 
@@ -44,18 +72,10 @@ export const SKILLS = {
         VALUES (?,?,'event',?,?,?,1,'assistant')`).run(id, title, day, min, min + 15);
       return { ok: true, id, day, at };
     } },
-  email_sync: { deterministic: true, state: 'working', network: true, label: { en: 'Checking Gmail', ar: 'فحص بريد Gmail' },
-    run: async (t) => {
-      const out = await syncGmail({ force: Boolean(t.args?.force) });
-      noteResult('gmail', out.new_messages || 0);
-      return out;
-    } },
+  email_sync: { deterministic: true, state: 'working', network: true, label: { en: 'Checking mail', ar: 'فحص البريد' },
+    run: (t) => runSync('mail', t.args) },
   calendar_sync: { deterministic: true, state: 'working', network: true, label: { en: 'Checking the calendar', ar: 'فحص التقويم' },
-    run: async (t) => {
-      const out = await syncCalendar({ force: Boolean(t.args?.force) });
-      noteResult('google_calendar', (out.updated || 0) + (out.removed || 0));
-      return out;
-    } },
+    run: (t) => runSync('calendar', t.args) },
   discover_skills: { deterministic: true, state: 'researching', network: true, label: { en: 'Searching GitHub', ar: 'البحث في GitHub' },
     run: (t) => discoverSkills({ query: t.args?.query || t.brief || 'claude mcp server', limit: t.args?.limit || 8 }) },
 

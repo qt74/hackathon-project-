@@ -12,7 +12,7 @@ process.env.GOOGLE_CLIENT_ID = 'test-client.apps.googleusercontent.com';
 const { db } = await import('../server/db.js');
 const { putSecret, getSecret } = await import('../server/secrets.js');
 const { startAuth, accessToken, redirectUri } = await import('../server/connectors/oauth.js');
-const { gapi, syncState } = await import('../server/connectors/google.js');
+const { callApi: gapi, syncState } = await import('../server/connectors/client.js');
 const gmail = await import('../server/connectors/gmail.js');
 const gcal = await import('../server/connectors/gcal.js');
 const poller = await import('../server/connectors/poller.js');
@@ -61,7 +61,7 @@ test('the authorisation URL carries PKCE, state and the loopback redirect', () =
   assert.equal(u.searchParams.get('redirect_uri'), redirectUri());
   assert.equal(u.searchParams.get('access_type'), 'offline');
   assert.match(u.searchParams.get('scope'), /gmail\.readonly/);
-  assert.match(redirectUri(), /^http:\/\/127\.0\.0\.1:\d+\/api\/connect\/google\/callback$/);
+  assert.match(redirectUri(), /^http:\/\/127\.0\.0\.1:\d+\/api\/connect\/callback$/);
   assert.equal(startAuth({ provider: 'nope' }).ok, false);
 });
 
@@ -96,7 +96,7 @@ test('the API client retries 401 and 429, and surfaces hard failures', async () 
   assert.deepEqual(await gapi('gmail', 'https://example.test/y'), { late: true });
 
   stub(() => fail(403, { error: 'insufficient scope' }));
-  await assert.rejects(() => gapi('gmail', 'https://example.test/z'), /google_403/);
+  await assert.rejects(() => gapi('gmail', 'https://example.test/z'), /http_403/);
 });
 
 // ---- gmail -----------------------------------------------------------------

@@ -1,6 +1,7 @@
 import { db, getSetting } from '../db.js';
-import { syncState } from './google.js';
+import { syncState } from './client.js';
 import { createTask } from '../orchestrator.js';
+import { PROVIDERS } from './providers.js';
 import { local } from '../time.js';
 
 // Adaptive polling: a connector that keeps finding nothing is asked less often.
@@ -15,11 +16,14 @@ export function noteResult(provider, found) {
 }
 export const intervalFor = (provider) => STEPS[level.get(provider) ?? 0];
 
+const ALL = Object.keys(PROVIDERS);
 const connected = () =>
-  db.prepare("SELECT id FROM integrations WHERE status='connected' AND id IN ('gmail','google_calendar')").all().map((r) => r.id);
+  db.prepare(`SELECT id FROM integrations WHERE status='connected' AND id IN (${ALL.map(() => '?').join(',')})`)
+    .all(...ALL).map((r) => r.id);
 
-const SKILL = { gmail: 'email_sync', google_calendar: 'calendar_sync' };
-const OWNER = { gmail: 'email_manager', google_calendar: 'daily_planner' };
+const isMail = (p) => PROVIDERS[p].kind === 'mail';
+const SKILL = (p) => (isMail(p) ? 'email_sync' : 'calendar_sync');
+const OWNER = (p) => (isMail(p) ? 'email_manager' : 'daily_planner');
 
 /** Called on a timer. Enqueues a sync only when one is actually due. */
 export function pollTick(now = Date.now()) {
@@ -32,9 +36,9 @@ export function pollTick(now = Date.now()) {
     const bucket = Math.floor(now / 60000);
     try {
       createTask({
-        title: provider === 'gmail' ? 'Sync mail' : 'Sync calendar',
-        employee_id: OWNER[provider], skill: SKILL[provider], priority: 3,
-        idem_key: `poll:${provider}:${bucket}`,
+        title: isMail(provider) ? `Sync ${provider} mail` : `Sync ${provider}`,
+        employee_id: OWNER(provider), skill: SKILL(provider), priority: 3,
+        args: { provider }, idem_key: `poll:${provider}:${bucket}`,
       });
       started.push(provider);
     } catch { /* a duplicate or a disabled employee: nothing to do */ }

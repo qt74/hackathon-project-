@@ -10,9 +10,10 @@ import { createTask, runTask, employeeState, inFlight, requestApproval } from '.
 import { addMemory, listMemories, deleteMemory, confirmMemory } from '../memory.js';
 import { costReport, budgetReport, integrationHealth, securityReview } from '../skills/reports.js';
 import { local, parseHhmm, hhmm } from '../time.js';
-import { startAuth, finishAuth, disconnect, redirectUri, SCOPES } from '../connectors/oauth.js';
+import { startAuth, disconnect, redirectUri } from '../connectors/oauth.js';
+import { PROVIDERS, VENDORS, clientId } from '../connectors/providers.js';
 import { pollStatus } from '../connectors/poller.js';
-import { syncState } from '../connectors/google.js';
+import { syncState } from '../connectors/client.js';
 
 const all = (sql, ...a) => db.prepare(sql).all(...a);
 const one = (sql, ...a) => db.prepare(sql).get(...a);
@@ -169,29 +170,33 @@ export const routes = [
   ['DELETE', '/api/memories/:id', (c) => ({ ok: deleteMemory(c.params.id) })],
 
   // ---- connectors ---------------------------------------------------------
-  ['GET', '/api/connect/google/start', (c) => {
-    const provider = c.url.searchParams.get('provider');
-    if (!SCOPES[provider]) return { status: 400, body: { error: 'unknown_provider', known: Object.keys(SCOPES) } };
-    const extra = c.url.searchParams.get('modify') === '1' && provider === 'gmail' ? SCOPES.gmail_modify : [];
-    const out = startAuth({ provider, extraScopes: extra });
+  ['GET', '/api/connect/start', (c) => {
+    const out = startAuth({
+      provider: c.url.searchParams.get('provider'),
+      write: c.url.searchParams.get('write') === '1',
+    });
     return out.ok ? out : { status: 400, body: out };
   }],
   ['POST', '/api/connectors/:id/sync', (c) => {
-    const skill = c.params.id === 'gmail' ? 'email_sync' : c.params.id === 'google_calendar' ? 'calendar_sync' : null;
-    if (!skill) return { status: 400, body: { error: 'not_syncable' } };
+    const p = PROVIDERS[c.params.id];
+    if (!p) return { status: 400, body: { error: 'not_syncable' } };
+    const mail = p.kind === 'mail';
     const t = createTask({
-      title: skill === 'email_sync' ? 'Sync mail' : 'Sync calendar',
-      employee_id: skill === 'email_sync' ? 'email_manager' : 'daily_planner',
-      skill, priority: 8, args: { force: c.body?.force === true },
+      title: mail ? `Sync ${c.params.id} mail` : `Sync ${c.params.id}`,
+      employee_id: mail ? 'email_manager' : 'daily_planner',
+      skill: mail ? 'email_sync' : 'calendar_sync', priority: 8,
+      args: { provider: c.params.id, force: c.body?.force === true },
     });
     return { status: 201, body: { task_id: t.id } };
   }],
   ['POST', '/api/connectors/:id/disconnect', async (c) => await disconnect(c.params.id)],
   ['GET', '/api/connectors/status', () => ({
     redirect_uri: redirectUri(),
-    google_client_configured: Boolean(process.env.GOOGLE_CLIENT_ID),
+    vendors: Object.fromEntries(Object.values(VENDORS).map((v) => [v.id,
+      { name: v.name, client_configured: Boolean(clientId(v.id)), setup: v.setup, client_id_env: v.clientIdEnv }])),
+    providers: Object.fromEntries(Object.entries(PROVIDERS).map(([id, p]) => [id, { vendor: p.vendor, kind: p.kind }])),
     polling: pollStatus(),
-    sync: { gmail: syncState('gmail'), google_calendar: syncState('google_calendar') },
+    sync: Object.fromEntries(Object.keys(PROVIDERS).map((id) => [id, syncState(id)])),
   })],
 
   ['GET', '/api/cost', () => costReport()],

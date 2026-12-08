@@ -28,7 +28,7 @@ export const STRINGS = {
     connect: 'Connect', disconnect: 'Disconnect', sync_now: 'Sync now', last_sync: 'last sync',
     every: 'every',
     disconnect_sure: 'Disconnect and delete the stored credentials?',
-    google_setup: 'To connect Google, create a Desktop-app OAuth client, put GOOGLE_CLIENT_ID in .env, and register this redirect URI:',
+    vendor_setup: 'not configured yet. Set', redirect_uri: 'Redirect URI',
   },
   ar: {
     dir: 'rtl', title: 'نظام الذكاء الشخصي', company: 'شركتي للذكاء الاصطناعي',
@@ -59,7 +59,7 @@ export const STRINGS = {
     connect: 'ربط', disconnect: 'فصل', sync_now: 'مزامنة الآن', last_sync: 'آخر مزامنة',
     every: 'كل',
     disconnect_sure: 'فصل الحساب وحذف بيانات الاعتماد المخزّنة؟',
-    google_setup: 'لربط Google: أنشئ عميل OAuth من نوع تطبيق سطح مكتب، وضع GOOGLE_CLIENT_ID في ملف .env، وسجّل عنوان التحويل التالي:',
+    vendor_setup: 'غير مُهيأ بعد. اضبط', redirect_uri: 'عنوان التحويل',
   },
 };
 export let lang = localStorage.getItem('aios_lang') || 'en';

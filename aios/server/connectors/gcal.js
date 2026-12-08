@@ -1,4 +1,4 @@
-import { gapi, syncState, saveSync } from './google.js';
+import { gapi, syncState, saveSync } from './client.js';
 import { db } from '../db.js';
 import { emit } from '../bus.js';
 import { local } from '../time.js';

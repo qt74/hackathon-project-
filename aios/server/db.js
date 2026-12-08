@@ -206,7 +206,8 @@ const insEmp = db.prepare(
 for (const r of ROLES) insEmp.run(r.id, r.autonomy);
 
 const INTEGRATIONS = [
-  ['gmail', 'Gmail', 'email'], ['outlook', 'Outlook', 'email'],
+  ['gmail', 'Gmail', 'email'], ['outlook', 'Outlook mail', 'email'],
+  ['outlook_calendar', 'Outlook Calendar', 'calendar'],
   ['google_calendar', 'Google Calendar', 'calendar'], ['apple_calendar', 'Apple Calendar', 'calendar'],
   ['google_drive', 'Google Drive', 'files'], ['notion', 'Notion', 'productivity'],
   ['github', 'GitHub', 'dev'], ['higgsfield', 'Higgsfield', 'creative'],

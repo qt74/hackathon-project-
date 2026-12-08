@@ -77,7 +77,7 @@ const server = createServer(async (req, res) => {
 
   // Google redirects the browser here with no Authorization header. The
   // one-time `state` value, which only this process issued, is the credential.
-  if (path === '/api/connect/google/callback') {
+  if (path === '/api/connect/callback' || path === '/api/connect/google/callback') {
     const err = url.searchParams.get('error');
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');

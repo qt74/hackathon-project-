@@ -279,11 +279,12 @@ async function render(which) {
     }
     if (which === 'integrations') {
       const [i, conn] = await Promise.all([api('/integrations'), api('/connectors/status')]);
-      const CONNECTABLE = { gmail: 'gmail', google_calendar: 'google_calendar' };
+      const CONNECTABLE = conn.providers;
+      const unconfigured = Object.values(conn.vendors).filter((v) => !v.client_configured);
       host.replaceChildren(el('h2', {}, t('integrations')),
         el('p', { className: 'muted' }, i.note),
-        conn.google_client_configured ? '' : el('p', { className: 'muted' },
-          `${t('google_setup')} ${conn.redirect_uri}`),
+        ...unconfigured.map((v) => el('p', { className: 'muted' },
+          `${v.name}: ${t('vendor_setup')} ${v.client_id_env} — ${v.setup} ${t('redirect_uri')}: ${conn.redirect_uri}`)),
         el('div', { className: 'rows' }, ...i.integrations.map((x) => {
           const sync = conn.sync[x.id];
           const poll = conn.polling.find((p) => p.provider === x.id);
@@ -305,7 +306,7 @@ async function render(which) {
                 } }, t('disconnect')));
             } else {
               row.append(el('button', { onclick: async () => {
-                const out = await api(`/connect/google/start?provider=${x.id}`).catch((e) => e.body);
+                const out = await api(`/connect/start?provider=${x.id}`).catch((e) => e.body);
                 if (!out?.ok) { alert(out?.detail || out?.error || 'cannot start'); return; }
                 open(out.url, '_blank', 'noopener');
               } }, t('connect')));
